@@ -7,7 +7,6 @@
         "paths": [
           "/auth/redirect",
           "/contest/*",
-          "/channel/*",
           "/space/*",
           "/scoreboard/*",
           "/participation/*",
