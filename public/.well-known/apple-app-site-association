@@ -1,0 +1,20 @@
+{
+  "applinks": {
+    "apps": [],
+    "details": [
+      {
+        "appID": "T5CBT567LR.com.fanscontest",
+        "paths": [
+          "/auth/redirect",
+          "/contest/*",
+          "/channel/*",
+          "/space/*",
+          "/scoreboard/*",
+          "/participation/*",
+          "/submission/*",
+          "/game/*"
+        ]
+      }
+    ]
+  }
+}
