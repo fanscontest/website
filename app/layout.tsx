@@ -1,39 +1,39 @@
-import './css/style.css'
+import type { Metadata } from 'next'
+import { Header, Footer } from '@/components/site-chrome'
+import './site.css'
 
-import { Inter, Poppins } from 'next/font/google'
-
-const inter = Inter({
-  subsets: ['latin'],
-  variable: '--font-inter',
-  display: 'swap',
-})
-
-const poppins = Poppins({
-  subsets: ['latin'],
-  weight: ['400', '500', '600', '700'],
-  variable: '--font-poppins',
-  display: 'swap',
-})
-
-export const metadata = {
+export const metadata: Metadata = {
+  metadataBase: new URL('https://fanscontest.com'),
   title: {
-    default: 'Fans Contest — the ultimate app for social contests',
+    default: 'Fans Contest · Play together. Anywhere.',
     template: '%s · Fans Contest',
   },
-  description: 'A social contest platform powered by communities and brands. Where fans participate, brands engage, and champions emerge. Free to play. Charity-first. Gambling-free.',
+  description:
+    'Play social contests, judge creative entries and cheer on friends. Start a Space for your group chat, or bring your fans together and reward them.',
+  openGraph: {
+    siteName: 'Fans Contest',
+    type: 'website',
+    images: [
+      {
+        url: '/images/four-friends.jpg',
+        alt: 'Four friends sharing a contest moment from different homes',
+      },
+    ],
+  },
 }
 
 export default function RootLayout({
   children,
-}: {
-  children: React.ReactNode
-}) {
+}: Readonly<{ children: React.ReactNode }>) {
   return (
     <html lang="en">
-      <body className={`${inter.variable} ${poppins.variable} font-inter antialiased bg-brand-bg text-slate-800`}>
-        <div className="flex flex-col min-h-screen overflow-hidden">
-          {children}
-        </div>
+      <body id="top">
+        <a className="skip" href="#main">
+          Skip to content
+        </a>
+        <Header />
+        {children}
+        <Footer />
       </body>
     </html>
   )
