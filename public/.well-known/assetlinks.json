@@ -4,9 +4,7 @@
     "target": {
       "namespace": "android_app",
       "package_name": "com.fanscontest",
-      "sha256_cert_fingerprints": [
-        "F8:84:3E:24:FA:42:BF:29:68:5B:4D:9B:1F:06:75:78:83:68:EE:D4:D4:28:D5:A1:32:F3:65:5B:94:2D:B9:45"
-      ]
+      "sha256_cert_fingerprints": []
     }
   }
 ]
