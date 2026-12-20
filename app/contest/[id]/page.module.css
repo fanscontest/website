@@ -1,5 +1,5 @@
 .page { overflow-wrap: anywhere; }
-.hero { background: #f7f2f7; border-bottom: 1px solid var(--line); }
+.hero { background: var(--soft); border-bottom: 1px solid var(--line); }
 .heroInner { display: flex; align-items: center; justify-content: space-between; gap: clamp(32px, 6vw, 88px); padding-block: clamp(32px, 4vw, 64px); }
 .lead { flex: 1; min-width: 0; }
 .kicker { display: flex; align-items: center; gap: 12px; color: var(--plum); font-size: .92rem; font-weight: 600; margin: 0; }
@@ -12,13 +12,15 @@
 .cover { display: block; width: min(41%, 470px); aspect-ratio: 16 / 9; object-fit: cover; border-radius: 14px; }
 .body { padding-block: clamp(28px, 4vw, 64px); }
 .body h2 { font-size: clamp(23px, 2.2vw, 32px); margin: 0 0 16px; }
-.overview { display: grid; grid-template-columns: 1.3fr 1fr; gap: clamp(40px, 8vw, 120px); }
+.overview { display: grid; grid-template-columns: 1.3fr 1fr; gap: clamp(24px, 4vw, 60px); align-items: start; }
 .overview p { max-width: 54ch; line-height: 1.6; margin: 0 0 12px; }
 .description { white-space: pre-line; }
+.facts { padding: clamp(18px, 2.4vw, 32px); background: #fff; border: 1px solid var(--line); border-radius: 16px; }
 .facts dl { margin: 0; }
-.facts dl div { display: flex; justify-content: space-between; gap: 16px; padding: 8px 0; border-bottom: 1px solid var(--line); }
+.facts dl div:last-child { border-bottom: 0; }
+.facts dl div { display: flex; justify-content: space-between; gap: 16px; padding: 10px 0; border-bottom: 1px solid var(--line); }
 .facts dt, .more span { color: #625967; }
-.facts dd { margin: 0; font-weight: 600; text-align: right; }
+.facts dd { margin: 0; font-weight: 600; text-align: end; font-variant-numeric: tabular-nums; }
 .more { border-top: 1px solid var(--line); margin-top: clamp(28px, 4vw, 56px); padding-top: 28px; }
 .more ul { list-style: none; padding: 0; display: grid; grid-template-columns: repeat(3, 1fr); gap: 24px; }
 .more a { position: relative; display: grid; gap: 4px; padding: 14px 32px 16px 0; border-bottom: 1px solid var(--line); }

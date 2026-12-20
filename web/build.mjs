@@ -61,7 +61,7 @@ const fonts = [
   )
   .join('\n')
 const styles = await Promise.all(
-  ['page', 'home', 'spaces-directory', 'play'].map((f) =>
+  ['page', 'home', 'spaces-directory', 'play', 'workspace'].map((f) =>
     readFile(f + '.css', 'utf8')
   )
 )

@@ -591,3 +591,21 @@
     padding-bottom: calc(70px + env(safe-area-inset-bottom));
   }
 }
+
+/* A full-width feature has room for the cover and headline to stand on their own. */
+@media (min-width: 760px) {
+  .md-spotlight.with-art:not(:has(+ .md-fixtures)) {
+    display: grid;
+    grid-template-columns: minmax(0, 1fr) minmax(0, 1fr);
+    min-height: 320px;
+    align-items: stretch;
+  }
+  .md-spotlight.with-art:not(:has(+ .md-fixtures))::after { display: none; }
+  .md-spotlight.with-art:not(:has(+ .md-fixtures)) .spotlight-art {
+    position: absolute;
+    inset-inline: 50% 0;
+    width: 50%;
+    z-index: 0;
+  }
+  .md-spotlight.with-art:not(:has(+ .md-fixtures)) .md-feature-copy { align-self: center; }
+}

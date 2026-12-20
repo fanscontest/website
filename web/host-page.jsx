@@ -1,3 +1,4 @@
+import { FormatMark } from './format-mark'
 import { SponsorLink, PackagePicker, Sponsorships } from './sponsorships'
 import { JuryPage, InviteJuror } from './jury-page'
 import { CreatorLibrary } from './library-page'
@@ -45,23 +46,31 @@ function Catalog({ api, space, userEvents }) {
   const suffix = space ? '?space=' + encodeURIComponent(space) : ''
   return (
     <>
-      <nav className="host-format-grid" aria-label="Choose a contest format">
-        {Object.entries(hostFormats).map(([slug, f]) => (
-          <a key={slug} href={'/host/new/' + slug + suffix}>
-            {translate(f.name)} <span aria-hidden="true">↗</span>
-          </a>
-        ))}
-      </nav>
-      <h2>Creator tools</h2>
-      <nav className="settings-links">
-        <a href="/host/library">Content library</a>
-        <a href={'/host/slips' + suffix}>{translate('Prediction slips')}</a>
-        {userEvents && <a href="/host/events">{translate('My events')}</a>}
-        <a href="/host/approvals">{translate('Pending approvals')}</a>
-        <a href="/tournaments">{translate('My tournaments')}</a>
-        <SponsorLink api={api} />
-        <a href="/host/overview">{translate('Creator overview')}</a>
-      </nav>
+      <div className="host-workbench">
+        <section>
+          <h2 id="format-heading">{translate('Choose a format')}</h2>
+          <nav className="host-format-grid" aria-labelledby="format-heading">
+            {Object.entries(hostFormats).map(([slug, f]) => (
+              <a key={slug} href={'/host/new/' + slug + suffix}>
+                <FormatMark type={f.variant || f.type} />
+                <span>{translate(f.name)}</span>
+              </a>
+            ))}
+          </nav>
+        </section>
+        <aside>
+          <h2>{translate('Creator tools')}</h2>
+          <nav className="settings-links">
+            <a href="/host/library">Content library</a>
+            <a href={'/host/slips' + suffix}>{translate('Prediction slips')}</a>
+            {userEvents && <a href="/host/events">{translate('My events')}</a>}
+            <a href="/host/approvals">{translate('Pending approvals')}</a>
+            <a href="/tournaments">{translate('My tournaments')}</a>
+            <SponsorLink api={api} />
+            <a href="/host/overview">{translate('Creator overview')}</a>
+          </nav>
+        </aside>
+      </div>
       <h2>{translate('My contests')}</h2>
       <ReadState result={result} />
       {result.data && (
@@ -348,7 +357,7 @@ function ContestForm({
     }
   }
   return (
-    <form onSubmit={submit}>
+    <form className="contest-form" onSubmit={submit}>
       <fieldset disabled={busy}>
         {!original && (
           <>
@@ -452,6 +461,7 @@ function ContestForm({
             )}
           </>
         )}
+        <h2>{translate('Contest details')}</h2>
         <label>
           {translate('Contest title')}
           <input
@@ -478,7 +488,7 @@ function ContestForm({
           />
         </label>
         {(original || !prediction) && (
-          <>
+          <div className="paired-fields">
             <label>
               {translate('Play starts')}
               <input
@@ -497,7 +507,7 @@ function ContestForm({
                 defaultValue={dateInput(ends)}
               />
             </label>
-          </>
+          </div>
         )}
         {checkIn && (
           <fieldset>
@@ -864,16 +874,24 @@ export function HostWorkspace({ page, session, user }) {
     cup?.nextRound === roundId && cup?.rounds.find((r) => r.id === roundId)
   const roundQuery = round ? '&tournament=' + cup.id + '&round=' + round.id : ''
   const hostingSpace = inRound ? cup?.space : space
+  const creatingFormat = page.path.startsWith('/host/new/') ? hostFormats[page.path.split('/').pop()] : null
   return (
-    <section className="panel settings-panel">
-      {page.path !== '/host' && (
-        <a href="/host">{translate('Host dashboard')}</a>
-      )}
-      <h1>{page.title}</h1>
-      {page.path.startsWith('/host/new/') && (
-        <a href={'/help/guide?game=' + page.path.split('/').pop()}>
-          {translate('How to play')}
-        </a>
+    <section className={page.path === '/host' ? 'host-dashboard' : 'panel settings-panel'}>
+      {page.path === '/host' ? (
+        <header className="host-mast"><h1>{page.title}</h1></header>
+      ) : (
+        <header className="workspace-heading">
+          <a className="workspace-back" href="/host">{translate('Host dashboard')}</a>
+          <div className="workspace-title">
+            {creatingFormat && <FormatMark type={creatingFormat.variant || creatingFormat.type} />}
+            <h1>{page.title}</h1>
+          </div>
+          {creatingFormat && (
+            <a className="workspace-guide" href={'/help/guide?game=' + page.path.split('/').pop()}>
+              {translate('How to play')}
+            </a>
+          )}
+        </header>
       )}
       {cup && <a href={'/tournaments/' + cup.id}>{cup.title}</a>}
       {page.tournament ? (

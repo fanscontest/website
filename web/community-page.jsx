@@ -1,3 +1,4 @@
+import { AccountLayout } from './account-layout'
 import { useWebLanguage } from './web-language'
 import { SponsorCredit } from './sponsor-credit'
 import React, { useEffect, useRef, useState } from 'react'
@@ -570,8 +571,8 @@ export function CommunityPage({ page, ContestPage, MemberContent }) {
       />
     )
   return (
-    <CommunityLayout>
-      <section className="panel settings-panel">
+    <AccountLayout page={page} loading={auth.loading}>
+      <section className="panel account-panel">
         <h1>{page.title}</h1>
         <p>
           {auth.loading
@@ -580,12 +581,12 @@ export function CommunityPage({ page, ContestPage, MemberContent }) {
               ? translate('Sign-in is temporarily unavailable.')
               : translate('Sign in to continue.')}
         </p>
-        <a className="button" href={accountHref('/login', page)}>
-          {translate('Log in')}
-        </a>{' '}
-        <a href={accountHref('/signup', page)}>{translate('Sign up')}</a>
+        <div className="account-actions">
+          <a className="button" href={accountHref('/login', page)}>{translate('Log in')}</a>
+          <a href={accountHref('/signup', page)}>{translate('Sign up')}</a>
+        </div>
       </section>
-    </CommunityLayout>
+    </AccountLayout>
   )
 }
 function CommunityLayout({ children }) {

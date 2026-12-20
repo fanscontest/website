@@ -104,7 +104,7 @@ function FanId({ id }) {
     }
   }
   return (
-    <div>
+    <div className="fan-id">
       <p>
         {translate('Fan ID')} ·{' '}
         <strong>
@@ -513,10 +513,10 @@ function MemberSettings({ page, session, user }) {
         <>
           <FanId id={data?.fan_id} />
           <SectionLinks page={page} sections={accountSections} />
-          <p>
-            <a href="/activity/jury">Jury invitations and assignments</a>
+          <nav className="settings-links">
+            <a href="/activity/jury">{translate('Jury invitations and assignments')}</a>
             <a href="/settings/blocked">{translate('Blocked accounts')}</a>
-          </p>
+          </nav>
           <button
             className="share"
             onClick={() =>
@@ -694,7 +694,7 @@ function SignedSettings({ page }) {
             : translate('Log in to manage your account.')}
         </p>
       )}
-      <a href={accountHref('/login', page)}>{translate('Log in')}</a>
+      <a className="button" href={accountHref('/login', page)}>{translate('Log in')}</a>
     </>
   )
 }
