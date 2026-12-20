@@ -3,6 +3,20 @@ import { once } from 'node:events'
 import { createServer } from 'node:http'
 import test from 'node:test'
 import next from 'next'
+import { websiteEnvironment } from '../lib/website-environment.mjs'
+
+test('public and member traffic use the selected deployment environment', () => {
+  const stage = 'https://api-v2.fanscontest.dev'
+  const prod = 'https://api-v2.fanscontest.com'
+  assert.equal(websiteEnvironment({ NODE_ENV: 'production' }).apiBase, stage)
+  assert.equal(websiteEnvironment({ FC_APP_ENV: 'production' }).apiBase, prod)
+  assert.equal(websiteEnvironment({ VERCEL_ENV: 'production' }).apiBase, prod)
+  assert.equal(websiteEnvironment({ FC_APP_ENV: 'staging', VERCEL_ENV: 'production' }).apiBase, stage)
+  assert.deepEqual(websiteEnvironment({ VERCEL_ENV: 'preview', VERCEL_URL: 'preview.example' }), {
+    apiBase: stage, origin: 'https://preview.example',
+  })
+  assert.throws(() => websiteEnvironment({ FC_APP_ENV: 'prodution' }), /FC_APP_ENV/)
+})
 
 async function listen(server) {
   server.listen(0, '127.0.0.1')
@@ -14,6 +28,9 @@ test('shared contest pages on the built website', async (t) => {
   const calls = []
   const api = createServer((req, res) => {
     calls.push({ path: req.url, cookie: req.headers.cookie, auth: req.headers.authorization })
+    if (req.url === '/public/countries') {
+      return res.writeHead(200, { 'Content-Type': 'application/json' }).end(JSON.stringify({ data: [] }))
+    }
     if (req.url === '/public/spaces/music' || req.url === '/public/spaces/restricted') {
       const id = req.url.split('/').pop()
       return res.writeHead(200, { 'Content-Type': 'application/json' }).end(JSON.stringify({
@@ -213,6 +230,15 @@ test('shared contest pages on the built website', async (t) => {
   const ended = await (await get('/contest/quiz-ended')).text()
   assert.doesNotMatch(ended, /com\.fanscontest:\/\/contest\/quiz-ended/)
   assert.match(ended, /href="\/scoreboard\/quiz-ended"/)
+  const login = await get('/login?next=%2Fchannel%2Fmusic')
+  assert.equal(login.status, 200)
+  const loginHtml = await login.text()
+  const pageData = JSON.parse(loginHtml.match(/<script[^>]*id="page-data"[^>]*>(.*?)<\/script>/s)[1])
+  assert.equal(pageData.next, '/channel/music')
+  assert.equal(pageData.firebase.projectId, 'fans-contest')
+  assert.ok(pageData.firebase.apiKey && pageData.firebase.appId && pageData.firebase.authDomain)
+  assert.doesNotMatch(loginHtml.split('<script')[0], /This preview uses sample data/i)
+
   assert.equal((await get('/')).status, 200)
   assert.equal((await get('/help')).status, 200)
   for (const file of ['apple-app-site-association', 'assetlinks.json']) {

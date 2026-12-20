@@ -1,4 +1,6 @@
 import { handler } from '../../../web/dist/server.cjs'
+import { websiteEnvironment } from '../../../lib/website-environment.mjs'
+import firebaseWeb from '../../../lib/firebase-web.json'
 
 export const config = {
   api: { bodyParser: false, responseLimit: false },
@@ -15,40 +17,19 @@ export default function browser(req, res) {
   ) {
     return res.status(404).end()
   }
-  const prod = process.env.VERCEL_ENV === 'production'
-  const origin =
-    process.env.FC_PUBLIC_ORIGIN ||
-    (prod
-      ? 'https://fanscontest.com'
-      : process.env.VERCEL_URL
-        ? 'https://' + process.env.VERCEL_URL
-        : 'http://localhost:3000')
+  const { origin, apiBase } = websiteEnvironment()
   const url = new URL(req.url, origin)
   url.searchParams.delete('route')
   req.url = '/' + segments.join('/') + url.search
-  const firebase = {
-    apiKey: process.env.FC_FIREBASE_API_KEY,
-    authDomain: process.env.FC_FIREBASE_AUTH_DOMAIN,
-    projectId: process.env.FC_FIREBASE_PROJECT_ID,
-    appId: process.env.FC_FIREBASE_APP_ID,
-    storageBucket: process.env.FC_FIREBASE_STORAGE_BUCKET,
-    messagingSenderId: process.env.FC_FIREBASE_MESSAGING_SENDER_ID,
-    vapidKey: process.env.FC_FIREBASE_WEB_PUSH_PUBLIC_KEY,
-  }
   return handler({
     origin,
-    apiBase:
-      process.env.FC_PUBLIC_API_URL ||
-      (prod
-        ? 'https://api-v2.fanscontest.com'
-        : 'https://api-v2.fanscontest.dev'),
-    firebase:
-      firebase.apiKey &&
-      firebase.authDomain &&
-      firebase.projectId &&
-      firebase.appId
-        ? firebase
-        : undefined,
+    apiBase,
+    firebase: {
+      ...firebaseWeb,
+      storageBucket: process.env.FC_FIREBASE_STORAGE_BUCKET || firebaseWeb.storageBucket,
+      messagingSenderId: process.env.FC_FIREBASE_MESSAGING_SENDER_ID,
+      vapidKey: process.env.FC_FIREBASE_WEB_PUSH_PUBLIC_KEY,
+    },
     curated: process.env.FC_WEB_CURATED_SLIPS === 'true',
     userEvents: process.env.FC_WEB_USER_EVENTS === 'true',
   })(req, res)
