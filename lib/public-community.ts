@@ -1,7 +1,10 @@
 import { cache } from 'react'
 import { notFound } from 'next/navigation'
+import { websiteEnvironment } from './website-environment.mjs'
 
-type ContestResponse = {
+import {contestMechanics, type ContestMechanics} from '@/web/contest-mechanics'
+
+type ContestResponse = ContestMechanics & {
   id: string
   title: string
   description?: string
@@ -12,7 +15,12 @@ type ContestResponse = {
   source_type: string
   source_variant?: string
   header_image_url?: string
-  space?: { id?: string; name: string; access_type: string; header_image_url?: string }
+  space?: {
+    id?: string
+    name: string
+    access_type: string
+    header_image_url?: string
+  }
   timing?: { start_at?: string; end_at?: string }
 }
 
@@ -39,10 +47,9 @@ function formatName(contest: ContestResponse) {
 
 const validId = (id: string) => /^[\w-]{1,150}$/.test(id)
 
-function publicRequest(path: string) {
-  const base = process.env.FC_PUBLIC_API_URL || (process.env.VERCEL_ENV === 'production'
-    ? 'https://api-v2.fanscontest.com' : 'https://api-v2.fanscontest.dev')
-  return fetch(new URL('public/' + path, base.replace(/\/?$/, '/')), {
+export function publicRequest(path: string) {
+  const { apiBase } = websiteEnvironment()
+  return fetch(new URL('public/' + path, apiBase.replace(/\/?$/, '/')), {
     headers: { accept: 'application/json' },
     cache: 'no-store',
     redirect: 'error',
@@ -62,11 +69,23 @@ export const getPublicContest = cache(async (id: string) => {
   if (!data.title?.trim() || !data.space.name?.trim()) throw new Error('Incomplete public contest')
 
   return {
-    id, title: data.title, description: data.description, space: data.space.name,
-    format: formatName(data), cover: coverUrl(data.header_image_url) ?? coverUrl(data.space.header_image_url),
-    spaceId: data.space.id, state: data.state, groups: data.no_of_groups, winnersPerGroup: data.winners_per_group,
-    regions: data.participation_rules?.allowed_regions?.map(region => region.name).filter(Boolean),
-    starts: data.timing?.start_at, ends: data.timing?.end_at,
+    id,
+    title: data.title,
+    description: data.description,
+    space: data.space.name,
+    format: formatName(data),
+    cover:
+      coverUrl(data.header_image_url) ?? coverUrl(data.space.header_image_url),
+    spaceId: data.space.id,
+    state: data.state,
+    groups: data.no_of_groups,
+    winnersPerGroup: data.winners_per_group,
+    regions: data.participation_rules?.allowed_regions
+      ?.map((region) => region.name)
+      .filter(Boolean),
+    ...contestMechanics(data),
+    starts: data.timing?.start_at,
+    ends: data.timing?.end_at,
   }
 })
 

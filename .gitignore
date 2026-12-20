@@ -41,3 +41,8 @@ next-env.d.ts
 
 # template parts bin (Cruip templates + legacy WP backup, internal only)
 /Templates/
+
+# Generated browser and server bundles
+/public/assets/
+/web/dist/
+/public/fc-notifications.js

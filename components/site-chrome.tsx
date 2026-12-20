@@ -7,12 +7,12 @@ export function Header() {
           Fans Contest
         </a>
         <nav aria-label="Main navigation">
-          <a href="/#play">Explore contests</a>
-          <a href="/#brand-space">Brands &amp; creators</a>
-          <a href="/#boards">Community</a>
+          <a href="/play">Explore contests</a>
+          <a href="/spaces">Spaces</a>
+          <a href="/host">Host a contest</a>
         </nav>
-        <a className="button plum top-cta" href="/#download">
-          Get the app ↗
+        <a className="button plum top-cta" href="/home">
+          Open web app ↗
         </a>
       </div>
     </header>
@@ -54,8 +54,8 @@ export function Footer() {
           </a>
           <nav aria-label="Discover">
             <h3>Discover</h3>
-            <a href="/#hosts">Spaces</a>
-            <a href="/#play">Browse contests</a>
+            <a href="/spaces">Spaces</a>
+            <a href="/play">Browse contests</a>
             <a href="/#boards">Community standings</a>
           </nav>
           <nav aria-label="For hosts">
