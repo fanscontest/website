@@ -656,10 +656,8 @@ export async function hostRequest(req, res, base, url, curated, userEvents) {
       if (match[3] === 'invite-juror' && method === 'POST') {
         if (!canInviteJurors) return reply(409)
         const { fan } = await bodyOf(req)
-        requireValue(valid(fan))
-        await write('contests/' + c.id + '/jurors/invite', {
-          platform_identity_ids: [fan],
-        })
+        requireValue(typeof fan === 'string' && /^\d{6}$/.test(fan))
+        await write('contests/' + c.id + '/jurors/invite/' + fan, {})
         return reply(200, {})
       }
       if (match[3] === 'force-proceed' && method === 'POST') {
@@ -774,7 +772,7 @@ export async function hostRequest(req, res, base, url, curated, userEvents) {
       const data = await api('event-highlights')
       return reply(200, {
         rows: (data?.items || [])
-          .filter((i) => i.kind === 'prediction_event')
+          .filter((i) => i.target?.kind === 'prediction_event')
           .map((i) => eventView(i.event))
           .filter(Boolean),
       })

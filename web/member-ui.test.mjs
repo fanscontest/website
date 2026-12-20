@@ -693,3 +693,103 @@ test('account controls use the current member and a late feed response cannot ou
     w.close()
   }
 })
+
+test('an accepted Creative entry stays submitted while the participation read catches up', async () => {
+  const { outputFiles } = await build({
+    stdin: {
+      contents: `
+        import React from 'react'
+        import {createRoot} from 'react-dom/client'
+        import {CreativeEntry} from './creative-entry'
+        createRoot(document.querySelector('main')).render(
+          <CreativeEntry page={{contestId:'art',firebase:{}}} openSession={async()=>window.api}/>
+        )
+      `,
+      resolveDir: process.cwd(),
+      loader: 'jsx',
+    },
+    bundle: true,
+    write: false,
+    define: { 'process.env.NODE_ENV': '"production"' },
+  })
+  const dom = new JSDOM('<main></main>', {
+    url: 'https://example.test/contest/art',
+    runScripts: 'outside-only',
+    pretendToBeVisual: true,
+  })
+  const win = dom.window,
+    doc = win.document
+  let accepted = false,
+    own = false,
+    readsAfterSubmit = 0,
+    submissions = 0
+  win.crypto.randomUUID = randomUUID
+  win.confirm = () => true
+  win.api = {
+    subscribe(fn) {
+      fn({ uid: 'fan' })
+      return () => {}
+    },
+    async uploadEntry() {
+      return 'https://example.test/photo.png'
+    },
+    async creative(user, id, action, method) {
+      assert.equal(user.uid, 'fan')
+      assert.equal(id, 'art')
+      assert.equal(action, 'entry')
+      if (method === 'POST') {
+        submissions++
+        accepted = true
+        return { number: 7 }
+      }
+      if (method === 'DELETE') {
+        own = accepted = false
+        return {}
+      }
+      if (accepted) readsAfterSubmit++
+      return { own, eligible: true, open: true, actor: 'fan' }
+    },
+  }
+  async function waitFor(fn) {
+    for (let i = 0; i < 250; i++) {
+      const value = fn()
+      if (value) return value
+      await delay(20)
+    }
+    assert.fail(doc.body.textContent)
+  }
+  const input = () => doc.querySelector('input[type=file]')
+  const withdraw = () =>
+    [...doc.querySelectorAll('button')].find(
+      (b) => b.textContent === 'Withdraw entry'
+    )
+  try {
+    win.eval(outputFiles[0].text)
+    const field = await waitFor(input)
+    Object.defineProperty(field, 'files', {
+      value: [new win.File(['a'], 'a.png', { type: 'image/png' })],
+    })
+    field.dispatchEvent(new win.Event('change', { bubbles: true }))
+    const submit = await waitFor(() =>
+      doc.querySelector('form button:not(:disabled)')
+    )
+    submit.form.dispatchEvent(
+      new win.Event('submit', { bubbles: true, cancelable: true })
+    )
+    await waitFor(
+      () =>
+        readsAfterSubmit > 0 &&
+        doc.body.textContent.includes('Entry submitted · #7')
+    )
+    assert.match(doc.body.textContent, /Your entry has been submitted/)
+    assert.equal(input(), null)
+    assert.equal(withdraw(), undefined)
+    own = true
+    ;(await waitFor(withdraw)).click()
+    await waitFor(input)
+    assert.match(doc.body.textContent, /Entry withdrawn/)
+    assert.equal(submissions, 1)
+  } finally {
+    win.close()
+  }
+})

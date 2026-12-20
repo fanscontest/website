@@ -380,6 +380,41 @@ test('community topics and private sheet subsets prepare an owned contest source
   }
 })
 
+test('Prediction highlights reach the slip builder through the highlight target', async (t) => {
+  const { highlightedPair } = await import('./prediction-quick-build.mjs')
+  const highlight = (id, kind) => ({
+    target: { kind },
+    event: {
+      es_event_id: id,
+      name: id,
+      start_time: new Date(Date.now() + 3600000).toISOString(),
+      status: 'scheduled',
+      items: [{ id: 'winner', type: 'select', options: ['Home', 'Away'] }],
+    },
+  })
+  tenant(t, (path) => {
+    if (path === 'event-highlights')
+      return {
+        data: {
+          items: [
+            highlight('first', 'prediction_event'),
+            highlight('second', 'prediction_event'),
+            highlight('other', 'contest'),
+          ],
+        },
+      }
+  })
+  const { status, value } = await request('host/highlights')
+  assert.equal(status, 200)
+  assert.deepEqual(
+    value.rows.map((r) => r.id),
+    ['first', 'second']
+  )
+  const pair = highlightedPair(value.rows)
+  assert.deepEqual(pair.map((r) => r.id).sort(), ['first', 'second'])
+  assert.ok(pair.every((r) => r.items[0].id === 'winner'))
+})
+
 test('prediction quick build chooses two distinct upcoming highlights and valid picks', async () => {
   const { highlightedPair } = await import('./prediction-quick-build.mjs')
   const event = (id) => ({
@@ -423,6 +458,45 @@ test('browser notifications register on the signed-in member endpoint', async (t
     (await request('settings/browser-push', 'POST', { token: '' })).status,
     422
   )
+})
+
+test('a Creative host invites a juror by public Fan ID when their contest permits invitations', async (t) => {
+  let mode = 'invited'
+  const invitations = []
+  tenant(t, (path, method, body) => {
+    if (path === 'members/me') return { data: { platform_identity_id: 'host' } }
+    if (path === 'contests/art')
+      return {
+        data: {
+          id: 'art',
+          sender: { id: 'host' },
+          source_type: 'creative',
+          state: 'created',
+          juror_selection_mode: mode,
+        },
+      }
+    if (path === 'contests/art/jurors/invite/123456' && method === 'POST') {
+      invitations.push(path)
+      return { data: {} }
+    }
+  })
+  const invite = (fan) =>
+    request('host/contests/art/invite-juror', 'POST', { fan })
+  for (mode of ['invited', 'hybrid']) {
+    assert.equal(
+      (await request('host/contests/art')).value.canInviteJurors,
+      true
+    )
+  }
+  assert.equal((await invite('invalid')).status, 422)
+  assert.equal((await invite('123456')).status, 200)
+  mode = 'random'
+  assert.equal(
+    (await request('host/contests/art')).value.canInviteJurors,
+    false
+  )
+  assert.equal((await invite('123456')).status, 409)
+  assert.deepEqual(invitations, ['contests/art/jurors/invite/123456'])
 })
 
 test('only the creator of a paused Creative contest can advance it to judging', async (t) => {
