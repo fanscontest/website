@@ -1,4 +1,4 @@
-import {SharedEntry} from './shared-entry'
+import { SharedEntry } from './shared-entry'
 import { SiteHeader, useHeaderMember } from './site-header'
 import { useWebLanguage, WebLanguageProvider } from './web-language'
 import { SponsorCredit } from './sponsor-credit'
@@ -50,7 +50,7 @@ export function GuestPage({ page: initialPage }) {
 function PageContent({ page, member }) {
   const { translate, native } = useWebLanguage()
   const [failedCover, setFailedCover] = useState(null)
-  if (page.kind === 'sharedEntry') return <SharedEntry page={page}/>
+  if (page.kind === 'sharedEntry') return <SharedEntry page={page} />
   if (page.kind === 'boards')
     return <CommunityPage page={page} MemberContent={BuddyWorkspace} />
   if (page.kind === 'host')
@@ -80,10 +80,14 @@ function PageContent({ page, member }) {
     )
   }
   const entry = webEntryType(page.contest.sourceType)
-  if (new URL(page.canonical).searchParams.get('view') === 'gallery') return (
-    <main id="main" className="wrap fc-entry-task"><a href={'/contest/'+page.contestId}>← Contest details</a>
-      <h1>{page.title}</h1><PublishedShowcase page={page}/></main>
-  )
+  if (new URL(page.canonical).searchParams.get('view') === 'gallery')
+    return (
+      <main id="main" className="wrap fc-entry-task">
+        <a href={'/contest/' + page.contestId}>← Contest details</a>
+        <h1>{page.title}</h1>
+        <PublishedShowcase page={page} />
+      </main>
+    )
   if (page.focusedEntry && entry)
     return (
       <main id="main" tabIndex={-1} className="wrap fc-entry-task">
@@ -93,7 +97,9 @@ function PageContent({ page, member }) {
         <h1>{page.title}</h1>
         {entry === 'prediction' ? (
           <PredictionEntry page={page} />
-        ) : entry === 'creative' ? <CreativeEntry page={page}/> : (
+        ) : entry === 'creative' ? (
+          <CreativeEntry page={page} />
+        ) : (
           <CheckInEntry page={page} />
         )}
         {member && entry !== 'creative' && (
@@ -155,10 +161,12 @@ function PageContent({ page, member }) {
             />
             {entry === 'prediction' ? (
               <PredictionEntry page={page} />
-            ) : entry === 'creative' ? <CreativeEntry page={page}/> : entry === 'checkin' ? (
+            ) : entry === 'creative' ? (
+              <CreativeEntry page={page} />
+            ) : entry === 'checkin' ? (
               <CheckInEntry page={page} />
             ) : (
-              <MobileParticipation contest={page.contest} />
+              <MobileParticipation contest={page.contest} member={member} />
             )}
             <PublishedShowcase page={page} />
             {member && !page.offline && (
@@ -207,6 +215,45 @@ function PageContent({ page, member }) {
                         page.entryDetails.regions.join(', ')
                       )}
                     </p>
+                  </section>
+                )}
+                {!!page.entryDetails.rewards?.length && (
+                  <section className="panel contest-info">
+                    <h3>{translate('Rewards')}</h3>
+                    <dl>
+                      {page.entryDetails.rewards.map((reward, i) => (
+                        <div key={i}>
+                          <dt>{reward.name}</dt>
+                          <dd>
+                            {reward.amount}
+                            {!!reward.positions.length && (
+                              <span className="entry-positions">
+                                {reward.positions.map((n) => (
+                                  <span key={n}>{n}</span>
+                                ))}
+                              </span>
+                            )}
+                            {reward.condition && <p>{reward.condition}</p>}
+                          </dd>
+                        </div>
+                      ))}
+                    </dl>
+                  </section>
+                )}
+                {!!page.entryDetails.zones?.length && (
+                  <section className="panel contest-info">
+                    <h3>{translate('Submission zones')}</h3>
+                    <dl>
+                      {page.entryDetails.zones.map((z) => (
+                        <div key={z.title}>
+                          <dt>{z.title}</dt>
+                          <dd>
+                            {z.zone_pct_description} · {z.deduction_pct}%
+                            deduction
+                          </dd>
+                        </div>
+                      ))}
+                    </dl>
                   </section>
                 )}
                 {page.entryDetails.info.map((info, i) => (

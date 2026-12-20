@@ -1953,6 +1953,45 @@
     "emptySlipsHint": "Choose events and predictions to build a slip for your contest.",
     "buildSlip": "Build a prediction slip"
   },
+  "contestGuides": {
+    "winning": "How winners are decided",
+    "host": "For hosts",
+    "quiz": {
+      "play": "When the contest opens, choose an answer for each question and submit before it closes.",
+      "winning": "Correct answers earn points. Your submission time can affect your rank.",
+      "host": "Choose a topic your fans know. Share the start time so everyone can play together."
+    },
+    "moment": {
+      "play": "Look at the image, then tap the answer you think matches. Your tap submits your choice.",
+      "winning": "Correct answers score. Submission time can affect your rank.",
+      "host": "Use a photo your community will recognize, like a memorable match or a shared place."
+    },
+    "prediction": {
+      "play": "Pick what you think will happen in the listed events. Submit your picks before predictions close.",
+      "winning": "Correct picks earn points once the event results are confirmed.",
+      "host": "Build a slip around an event your fans follow. Share the deadline while they still have time to predict."
+    },
+    "word-chain": {
+      "play": "Use the given letters to fill in the connected words in order. Submit your board once.",
+      "winning": "Each correct word in its matching position earns points. The highest scoring boards win.",
+      "host": "Pick a chain your fans will enjoy solving together, then have everyone submit their own board."
+    },
+    "code-swap": {
+      "play": "Enroll before enrollment closes. When play opens, find your assigned group, share your code and enter a groupmate’s code.",
+      "winning": "The first groups to complete their code swaps take the winning places.",
+      "host": "Use this as an icebreaker. Share the enrollment deadline ahead of time so fans can join a group."
+    },
+    "creative": {
+      "play": "Read the brief and submit your entry before the deadline.",
+      "winning": "Jurors score the entries. The highest ranked entries win.",
+      "host": "Choose a brief that lets fans show their talent and explain what the jurors will look for."
+    },
+    "word-reveal": {
+      "play": "Read the prompt and use the letters already shown to complete the hidden answers. Submit your board once.",
+      "winning": "Each matching word earns points, in any order.",
+      "host": "Choose a board on a familiar theme. Remind fans to check every answer before submitting."
+    }
+  },
   "participationGuide": {
     "title": "How it works",
     "skip": "Skip",

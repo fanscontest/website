@@ -1202,7 +1202,7 @@ test('site-wide accounts work from the homepage and safely return to contest and
   }
 })
 
-test('account endpoints provision the caller and return only verification state', async (t) => {
+test('account endpoints provision the caller and return only onboarding state', async (t) => {
   const { Readable } = await import('node:stream')
   const calls = []
   t.mock.method(globalThis, 'fetch', async (url, opts) => {
@@ -1260,11 +1260,13 @@ test('account endpoints provision the caller and return only verification state'
     ['register', 'POST', fields],
     ['resend', 'POST'],
     ['verify', 'POST', { code: 'abc012' }],
+    ['region', 'POST', {country:'NG', language:'en'}],
+    ['disclaimer', 'POST', {}],
   ]) {
     const res = await call(action, method, body)
     assert.equal(res.status, 200)
     assert.equal(res.headers['Cache-Control'], 'no-store')
-    assert.deepEqual(res.data, { verified: action === 'verify' })
+    assert.deepEqual(res.data, { verified: action === 'verify', countryConfirmed:false, disclaimerAccepted:false })
   }
   assert.deepEqual(
     calls.map((x) => x[0]),
@@ -1273,6 +1275,8 @@ test('account endpoints provision the caller and return only verification state'
       '/api/members',
       '/api/resend-verification-code',
       '/api/members/verify-email',
+      '/api/members/region',
+      '/api/members/accept-company-disclaimer',
     ]
   )
   assert.deepEqual(calls[1][2], {
@@ -1282,6 +1286,7 @@ test('account endpoints provision the caller and return only verification state'
     language_code: 'en',
   })
   assert.deepEqual(calls[3][2], { code: 'ABC012' })
+  assert.deepEqual(calls[4].slice(1), ['PUT',{country_code:'NG',language_code:'en'}])
 })
 
 test('Explore opens from home and searches the public directory beyond its highlights', async (t) => {

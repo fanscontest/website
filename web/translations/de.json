@@ -1719,6 +1719,45 @@
     "emptySlipsHint": "Wähle Events und Tipps für den Tippschein deines Wettbewerbs aus.",
     "buildSlip": "Tippschein erstellen"
   },
+  "contestGuides": {
+    "winning": "So werden die Gewinner ermittelt",
+    "host": "Für Veranstalter",
+    "quiz": {
+      "play": "Wähle nach dem Start für jede Frage eine Antwort und sende sie rechtzeitig ab.",
+      "winning": "Antworte richtig und reiche schnell ein. Deine Abgabezeit kann deine Platzierung beeinflussen.",
+      "host": "Wähle ein Thema, das deine Fans kennen, und teile die Startzeit."
+    },
+    "moment": {
+      "play": "Erkenne das Bild. Wähle die Antwort.",
+      "winning": "Antworte richtig und reiche schnell ein. Deine Abgabezeit kann deine Platzierung beeinflussen.",
+      "host": "Nimm ein Foto, das deine Community wiedererkennt, etwa von einem gemeinsamen Erlebnis."
+    },
+    "prediction": {
+      "play": "Tippe vor Abgabeschluss auf die Ergebnisse der Ereignisse.",
+      "winning": "Richtige Tipps bringen Punkte, sobald die Ergebnisse feststehen.",
+      "host": "Wähle ein Ereignis, das deine Fans verfolgen, und teile den Abgabeschluss."
+    },
+    "word-chain": {
+      "play": "Verbinde die Wörter der Reihe nach. Nutze die vorgegebenen Buchstaben. Fülle die Tafel aus und sende sie einmal ab. Ergebnisse erscheinen nach Wettbewerbsende.",
+      "winning": "Richtige Wörter an der richtigen Stelle bringen Punkte. Die höchsten Punktzahlen gewinnen.",
+      "host": "Wähle eine Wortkette, die deine Fans gerne knacken würden."
+    },
+    "code-swap": {
+      "play": "Melde dich vor Anmeldeschluss an. Tausche beim Start deinen Code mit einem Gruppenmitglied und gib dessen Code ein.",
+      "winning": "Die ersten Gruppen mit vollständigem Codeaustausch gewinnen.",
+      "host": "Ideal zum Kennenlernen. Teile den Anmeldeschluss frühzeitig."
+    },
+    "creative": {
+      "play": "Lies die Aufgabe und reiche deinen Beitrag vor Ablauf der Frist ein.",
+      "winning": "Die Jury bewertet die Beiträge. Die bestplatzierten gewinnen.",
+      "host": "Gib deinen Fans Raum für ihr Talent und erkläre die Bewertungskriterien."
+    },
+    "word-reveal": {
+      "play": "Ergänze die Wörter mithilfe der Frage und der vorgegebenen Buchstaben. Fülle die Tafel aus und sende sie einmal ab. Ergebnisse erscheinen nach Wettbewerbsende.",
+      "winning": "Jedes passende Wort zählt, unabhängig von der Reihenfolge.",
+      "host": "Wähle ein vertrautes Thema. Erinnere alle daran, ihre Antworten vor dem Absenden zu prüfen."
+    }
+  },
   "participationGuide": {
     "title": "So funktioniert’s",
     "skip": "Überspringen",

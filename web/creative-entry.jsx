@@ -10,6 +10,7 @@ function MemberCreative({ page, session, user }) {
     [notice, setNotice] = useState(''),
     [busy, setBusy] = useState(false)
   const [file, setFile] = useState(null),
+    [awaitingEntry, setAwaitingEntry] = useState(false),
     [revision, refresh] = useState(0),
     [cursor, setCursor] = useState('')
   const attempt = useRef(null),
@@ -18,13 +19,13 @@ function MemberCreative({ page, session, user }) {
     session.creative(user, id, path, method, data, key)
   useEffect(() => {
     let active = true
-    setStatus(null)
     setEntries(null)
     setError('')
     ;(async () => {
       const state = await session.creative(user, id, 'entry')
       if (!active) return
       setStatus(state)
+      if (state.own) setAwaitingEntry(false)
       if (state.judging) {
         const list = await session.creative(
           user,
@@ -40,6 +41,12 @@ function MemberCreative({ page, session, user }) {
       active = false
     }
   }, [session, user, id, cursor, revision])
+  // Creative submissions are accepted before the entry becomes readable.
+  useEffect(() => {
+    if (!awaitingEntry || !status?.open || status.own || error) return
+    const timer = setTimeout(() => refresh((n) => n + 1), 3000)
+    return () => clearTimeout(timer)
+  }, [awaitingEntry, status, error])
   async function act(work) {
     if (lock.current) return
     lock.current = true
@@ -60,10 +67,10 @@ function MemberCreative({ page, session, user }) {
     <section className="panel settings-panel">
       <h2>{status?.judging ? 'Your judging assignment' : 'Your entry'}</h2>
       {!status && !error && <p role="status">Loading your entry…</p>}
-      {status?.own && (
+      {(status?.own || awaitingEntry) && (
         <>
           <p>Your entry has been submitted.</p>
-          {status.open && (
+          {status?.own && status.open && (
             <button
               className="share"
               disabled={busy}
@@ -81,6 +88,7 @@ function MemberCreative({ page, session, user }) {
         </>
       )}
       {status &&
+        !awaitingEntry &&
         !status.own &&
         (status.open && status.eligible ? (
           <form
@@ -105,6 +113,7 @@ function MemberCreative({ page, session, user }) {
                 )
                 attempt.current = null
                 setFile(null)
+                setAwaitingEntry(true)
                 return 'Entry submitted · #' + receipt.number
               })
             }}
@@ -188,10 +197,10 @@ function MemberCreative({ page, session, user }) {
     </section>
   )
 }
-export function CreativeEntry({ page }) {
+export function CreativeEntry({ page, openSession = connect }) {
   if (!page.firebase)
     return <p className="creative-entry">Member sign-in is unavailable.</p>
   return (
-    <SignedEntry page={page} openSession={connect} component={MemberCreative} />
+    <SignedEntry page={page} openSession={openSession} component={MemberCreative} />
   )
 }

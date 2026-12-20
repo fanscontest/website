@@ -1,3 +1,4 @@
+import {contestMechanics} from './contest-mechanics.ts'
 import { fixturePreview, openOnWeb } from './play-model.mjs'
 import { matchweekSheet } from './sample-matchweek.mjs'
 import { predictionItems } from './prediction.mjs'
@@ -436,7 +437,7 @@ function homeItem(type, item) {
   }
 }
 
-async function loadHome(apiBase) {
+async function loadHome(apiBase, region) {
   const page = {
     kind: 'home',
     title: 'Fans Contest',
@@ -444,7 +445,7 @@ async function loadHome(apiBase) {
       'Explore fan Spaces, upcoming contests and community activity.',
   }
   try {
-    const data = apiBase ? await fetchPublicData(apiBase, 'home') : sampleHome
+    const data = apiBase ? await fetchPublicData(apiBase, 'home' + (/^[A-Z]{2}$/.test(region) ? '?region=' + region : '')) : sampleHome
     if (!Array.isArray(data?.sections) || !data.sections.length)
       throw new Error('Missing Home sections')
     const sections = data.sections.flatMap(({ type, items }) => {
@@ -477,6 +478,7 @@ function entryDetails(data, locale) {
   const regions = data.participation_rules?.allowed_regions
   const info = data.additional_info
   return {
+    ...contestMechanics(data),
     ends: formattedTime(data.timing?.end_at, locale),
     regions: Array.isArray(regions)
       ? regions
@@ -500,9 +502,13 @@ export async function loadPage(
   apiBase,
   offline = false,
   locale = 'en',
-  memberPreview = false
+  memberPreview = false,
+  region
 ) {
   const { pathname, searchParams } = new URL(location, 'https://web.invalid')
+  const explicitRegion = searchParams.has('region')
+  if (/^[A-Z]{2}$/.test(region) && !explicitRegion && ['/explore','/spaces','/play'].includes(pathname))
+    searchParams.set('region', region)
   const share = /^\/(submission|participation)\/([\w-]{1,150})$/.exec(pathname)
   if (share) return {kind:'sharedEntry', shareKind:share[1],id:share[2],title:share[1] === 'submission' ? 'Shared submission' : 'Your participation',description:'Contest entry'}
   if (pathname === '/spaces')
@@ -563,6 +569,7 @@ export async function loadPage(
       section,
       id: inboxId,
       ...copy,
+      ...(section === 'guide' && {guide:copy.article.find(entry=>entry.slug === searchParams.get('game'))?.slug}),
       description: copy.title,
       countries: countries
         .filter(
@@ -663,7 +670,7 @@ export async function loadPage(
     if (
       apiBase &&
       !page.rows.length &&
-      !searchParams.has('region') &&
+      !explicitRegion &&
       !page.options.problem
     ) {
       const records = await readHomeList(apiBase, 'contests/highlights', [])
@@ -698,6 +705,7 @@ export async function loadPage(
   if (accountTitles.has(pathname))
     return {
       kind: 'account',
+      region: /^[A-Z]{2}$/.test(region) ? region : undefined,
       path: pathname,
       next: returnPath(searchParams.get('next')),
       title: accountTitles.get(pathname),
@@ -705,7 +713,7 @@ export async function loadPage(
       countries:
         pathname === '/reset-password' ? [] : await loadCountries(apiBase),
     }
-  if (pathname === '/' || pathname === '/home') return loadHome(apiBase)
+  if (pathname === '/' || pathname === '/home') return loadHome(apiBase, region)
   const match =
     /^\/(contest|channel)\/([a-zA-Z0-9_-]{1,150})(?:\/(members|contests|leaderboard|hosts)(?:\/(week|month))?)?\/?$/.exec(
       pathname

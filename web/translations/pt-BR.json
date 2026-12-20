@@ -1713,6 +1713,45 @@
     "emptySlipsHint": "Escolha eventos e palpites para montar um bilhete para o seu concurso.",
     "buildSlip": "Criar um bilhete de palpites"
   },
+  "contestGuides": {
+    "winning": "Como os vencedores são definidos",
+    "host": "Para quem organiza",
+    "quiz": {
+      "play": "Quando o concurso começar, escolha uma resposta por pergunta e envie antes do prazo.",
+      "winning": "Responda corretamente e envie rápido. O horário de envio pode afetar sua classificação.",
+      "host": "Escolha um assunto familiar e divulgue o horário de início."
+    },
+    "moment": {
+      "play": "Reconheça a imagem. Escolha a resposta.",
+      "winning": "Responda corretamente e envie rápido. O horário de envio pode afetar sua classificação.",
+      "host": "Use uma foto que seus fãs reconheçam, como um lugar ou jogo marcante."
+    },
+    "prediction": {
+      "play": "Envie seus palpites antes do encerramento.",
+      "winning": "Os acertos valem pontos quando os resultados são confirmados.",
+      "host": "Escolha um evento que seus fãs acompanhem e divulgue o prazo."
+    },
+    "word-chain": {
+      "play": "Conecte as palavras em ordem usando as letras dadas. Preencha o quadro e envie uma vez. Os resultados aparecem ao terminar o concurso.",
+      "winning": "Cada palavra correta na posição certa vale pontos. As maiores pontuações vencem.",
+      "host": "Escolha uma sequência que seus fãs gostariam de resolver."
+    },
+    "code-swap": {
+      "play": "Inscreva-se antes do fim das inscrições. Quando começar, compartilhe seu código e digite o de alguém do seu grupo.",
+      "winning": "Vencem os primeiros grupos a concluir as trocas.",
+      "host": "Use para aproximar os fãs. Avise com antecedência quando as inscrições terminam."
+    },
+    "creative": {
+      "play": "Leia a proposta e envie sua criação dentro do prazo.",
+      "winning": "Os jurados avaliam as criações. Vencem as mais bem classificadas.",
+      "host": "Escolha um desafio que destaque o talento dos fãs e explique os critérios do júri."
+    },
+    "word-reveal": {
+      "play": "Complete o quadro usando a pergunta e as letras fornecidas. Preencha o quadro e envie uma vez. Os resultados aparecem ao terminar o concurso.",
+      "winning": "Cada palavra correta vale pontos, em qualquer ordem.",
+      "host": "Escolha um tema familiar e lembre os fãs de conferir suas respostas."
+    }
+  },
   "participationGuide": {
     "title": "Como funciona",
     "skip": "Pular",

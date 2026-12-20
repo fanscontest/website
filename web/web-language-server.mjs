@@ -63,7 +63,7 @@ export function pageLanguage(tag, kind) {
   Object.assign(messages, catalogs[locale])
   const keys =
     kind === 'account'
-      ? [...nativeKeys, 'static.terms', 'static.privacy']
+      ? [...nativeKeys, 'static.terms', 'static.privacy', 'static.company.summary', 'common.iAccept', 'onboarding.rewardsTitle']
       : nativeKeys
   const native = Object.fromEntries(
     keys.map((key) => {

@@ -1719,6 +1719,45 @@
     "emptySlipsHint": "Elige eventos y pronósticos para crear un boleto para tu concurso.",
     "buildSlip": "Crear un boleto de pronósticos"
   },
+  "contestGuides": {
+    "winning": "Cómo se decide quién gana",
+    "host": "Para organizadores",
+    "quiz": {
+      "play": "Cuando empiece el concurso, elige una respuesta por pregunta y envíalas antes del cierre.",
+      "winning": "Responde correctamente y envía rápido. La hora de envío puede afectar tu posición.",
+      "host": "Elige un tema que conozca tu comunidad y comparte la hora de inicio."
+    },
+    "moment": {
+      "play": "Reconoce la imagen. Elige la respuesta.",
+      "winning": "Responde correctamente y envía rápido. La hora de envío puede afectar tu posición.",
+      "host": "Usa una foto que tus fans reconozcan, como un lugar o un encuentro memorable."
+    },
+    "prediction": {
+      "play": "Envía tus pronósticos antes del cierre.",
+      "winning": "Los aciertos suman puntos cuando se confirman los resultados.",
+      "host": "Elige un evento que tus fans sigan y comparte el plazo para participar."
+    },
+    "word-chain": {
+      "play": "Conecta las palabras en orden con las letras dadas. Completa el tablero y envíalo una sola vez. Los resultados aparecen al terminar el concurso.",
+      "winning": "Las palabras correctas en su posición suman puntos. Ganan las puntuaciones más altas.",
+      "host": "Elige una cadena que tus fans disfruten resolviendo."
+    },
+    "code-swap": {
+      "play": "Inscríbete antes del cierre de inscripción. Al empezar, comparte tu código e introduce el de alguien de tu grupo.",
+      "winning": "Ganan los primeros grupos que completan el intercambio.",
+      "host": "Úsalo para romper el hielo. Anuncia con tiempo cuándo cierra la inscripción."
+    },
+    "creative": {
+      "play": "Lee la consigna y envía tu propuesta antes del cierre.",
+      "winning": "El jurado puntúa las propuestas. Ganan las mejor clasificadas.",
+      "host": "Elige una consigna que permita mostrar talento y explica qué valorará el jurado."
+    },
+    "word-reveal": {
+      "play": "Completa el tablero con la pregunta y las letras dadas. Completa el tablero y envíalo una sola vez. Los resultados aparecen al terminar el concurso.",
+      "winning": "Cada palabra correcta suma puntos, en cualquier orden.",
+      "host": "Elige un tema familiar y recuerda a tus fans que revisen sus respuestas."
+    }
+  },
   "participationGuide": {
     "title": "Cómo funciona",
     "skip": "Omitir",

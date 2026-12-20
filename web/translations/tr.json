@@ -1713,6 +1713,45 @@
     "emptySlipsHint": "Yarışman için kupon oluşturmak üzere etkinlikleri ve tahminleri seç.",
     "buildSlip": "Tahmin kuponu oluştur"
   },
+  "contestGuides": {
+    "winning": "Kazananlar nasıl belirlenir?",
+    "host": "Düzenleyenler için",
+    "quiz": {
+      "play": "Yarışma başlayınca her soru için bir yanıt seç ve süre dolmadan gönder.",
+      "winning": "Doğru yanıtla ve hızlı gönder. Gönderim saatin sıralamanı etkileyebilir.",
+      "host": "Hayranlarının bildiği bir konu seç ve başlangıç saatini paylaş."
+    },
+    "moment": {
+      "play": "Görseli tanı. Yanıtı seç.",
+      "winning": "Doğru yanıtla ve hızlı gönder. Gönderim saatin sıralamanı etkileyebilir.",
+      "host": "Unutulmaz bir maç veya yer gibi hayranlarının tanıyacağı bir fotoğraf kullan."
+    },
+    "prediction": {
+      "play": "Etkinliklerin sonuçlarına dair tahminlerini süre dolmadan gönder.",
+      "winning": "Sonuçlar kesinleşince doğru tahminler puan kazandırır.",
+      "host": "Hayranlarının izlediği bir etkinlik seç ve son tahmin saatini duyur."
+    },
+    "word-chain": {
+      "play": "Verilen harfleri kullanarak kelimeleri sırayla bağla. Panoyu doldur ve bir kez gönder. Sonuçlar yarışma bitince görünür.",
+      "winning": "Doğru yerdeki doğru kelimeler puan kazandırır. En yüksek puanlar kazanır.",
+      "host": "Hayranlarının çözmekten keyif alacağı bir zincir seç."
+    },
+    "code-swap": {
+      "play": "Kayıt kapanmadan katıl. Oyun başlayınca kodunu paylaş ve grubundan birinin kodunu gir.",
+      "winning": "Kod alışverişini ilk tamamlayan gruplar kazanır.",
+      "host": "Tanışmak için iyi bir fırsat. Son kayıt saatini önceden duyur."
+    },
+    "creative": {
+      "play": "Görevi oku ve çalışmanı süre dolmadan gönder.",
+      "winning": "Jüri çalışmaları puanlar. En yüksek sıradakiler kazanır.",
+      "host": "Hayranlarının yeteneklerini göstereceği bir görev seç ve jüri ölçütlerini açıkla."
+    },
+    "word-reveal": {
+      "play": "Soruyu ve verilen harfleri kullanarak tabloyu tamamla. Panoyu doldur ve bir kez gönder. Sonuçlar yarışma bitince görünür.",
+      "winning": "Sırası ne olursa olsun her doğru kelime puan kazandırır.",
+      "host": "Tanıdık bir tema seç ve göndermeden önce yanıtları kontrol etmelerini hatırlat."
+    }
+  },
   "participationGuide": {
     "title": "Nasıl çalışır",
     "skip": "Atla",

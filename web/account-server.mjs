@@ -17,8 +17,10 @@ export async function accountRequest(req, res, base, action) {
     if (action === 'status') profile = await api('members/me')
     else {
       let body = {},
-        path = 'resend-verification-code'
-      if (action !== 'resend') {
+        path = 'resend-verification-code',
+        method = 'POST'
+      if (action === 'disclaimer') path = 'members/accept-company-disclaimer'
+      else if (action !== 'resend') {
         const chunks = []
         let size = 0
         for await (const chunk of req) {
@@ -46,10 +48,24 @@ export async function accountRequest(req, res, base, action) {
           body = {
             display_name: fields.name.trim(),
             country_code: fields.country,
-            language_code: 'en',
+            language_code: /^[a-z]{2}$/.test(fields.language || '')
+              ? fields.language
+              : 'en',
             provider: ['google', 'apple'].includes(fields.provider)
               ? fields.provider
               : 'email',
+          }
+        } else if (action === 'region') {
+          if (
+            !/^[A-Z]{2}$/.test(fields?.country || '') ||
+            !/^[a-z]{2}$/.test(fields?.language || '')
+          )
+            return reply(422)
+          method = 'PUT'
+          path = 'members/region'
+          body = {
+            country_code: fields.country,
+            language_code: fields.language,
           }
         } else {
           if (
@@ -63,7 +79,7 @@ export async function accountRequest(req, res, base, action) {
         }
       }
       profile = await api(path, {
-        method: 'POST',
+        method,
         headers: { 'Content-Type': 'application/json' },
         body: JSON.stringify(body),
       })
@@ -72,10 +88,14 @@ export async function accountRequest(req, res, base, action) {
       return reply(502)
     return reply(200, {
       verified: profile.identity_verified,
-      ...(action === 'status' &&
-        /^[a-z]{2}$/.test(profile.language_code || '') && {
-          language: profile.language_code,
-        }),
+      countryConfirmed: profile.country_confirmed === true,
+      disclaimerAccepted: profile.company_disclaimer_accepted === true,
+      ...(/^[A-Z]{2}$/.test(profile.country_code || '') && {
+        country: profile.country_code,
+      }),
+      ...(/^[a-z]{2}$/.test(profile.language_code || '') && {
+        language: profile.language_code,
+      }),
     })
   } catch (err) {
     return reply(err.status || 502)

@@ -1,6 +1,5 @@
-import { boardHref } from './buddy-routes.mjs'
+import { notificationDestination, validId } from './settings-routes.mjs'
 import { tenantAPI } from './member-server-api.mjs'
-import { activityHref } from './activity-path.mjs'
 const profileFields = [
   'display_name',
   'first_name',
@@ -19,13 +18,13 @@ const pick = (record, fields) =>
   Object.fromEntries(
     fields.map((k) => [k, typeof record?.[k] === 'string' ? record[k] : ''])
   )
-const validId = (id) => typeof id === 'string' && /^[\w-]{1,150}$/.test(id)
 const methods = {
   profile: ['GET', 'PUT'],
   image: ['PUT'],
   region: ['GET', 'PUT'],
   rewards: ['GET', 'PUT'],
   preferences: ['GET', 'PUT'],
+  'browser-push': ['POST'],
   navigation: ['GET'],
   inbox: ['GET'],
   message: ['GET'],
@@ -47,44 +46,6 @@ async function fields(req) {
     throw bad()
   }
 }
-function destination(payload = {}) {
-  if (!payload) return null
-  const { type, id } = payload
-  if (type === 'buddy-board-invite-received') return '/buddy-boards/invites'
-  if (
-    ['buddy-board-invite-accepted', 'buddy-board-invite-declined'].includes(
-      type
-    ) &&
-    validId(payload.contest_id) &&
-    validId(payload.board_id)
-  )
-    return boardHref(payload.contest_id, payload.board_id)
-  if (validId(id)) {
-    if (type === 'channel-participation-result')
-      return activityHref('results', id)
-    if (
-      [
-        'contest-starting-soon',
-        'contest-ending-soon',
-        'schedule-reminder',
-      ].includes(type)
-    )
-      return '/contest/' + id
-    if (type === 'channel-new-subscription') return '/channel/' + id
-  }
-  if (
-    ['juror-invitation-accepted', 'juror-invitation-declined'].includes(type) &&
-    validId(payload.contest_id)
-  )
-    return '/contest/' + payload.contest_id
-  if (type === 'campaign' && typeof payload.url === 'string') {
-    try {
-      const u = new URL(payload.url)
-      if (u.protocol === 'https:' && !u.username && !u.password) return u.href
-    } catch {}
-  }
-  return null
-}
 function message(row) {
   return {
     id: row.id,
@@ -92,7 +53,7 @@ function message(row) {
     body: row.body,
     date: row.date,
     read: row.read === true,
-    href: destination(row.payload),
+    href: notificationDestination(row.payload),
   }
 }
 
@@ -134,6 +95,16 @@ export async function settingsRequest(req, res, base, view, id, storageBucket) {
     }
     const editing = req.method !== 'GET'
     const input = editing ? await fields(req) : null
+    if (view === 'browser-push') {
+      if (
+        typeof input?.token !== 'string' ||
+        !input.token ||
+        input.token.length > 4096
+      )
+        return reply(422)
+      await write('members/browser-push-token', 'POST', { token: input.token })
+      return reply(200)
+    }
     if (view === 'delete') {
       if (input?.consent !== true) return reply(400)
       await write('members/delete', 'POST', { consent_given: true })

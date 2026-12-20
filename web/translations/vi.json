@@ -1713,6 +1713,45 @@
     "emptySlipsHint": "Chọn sự kiện và dự đoán để tạo phiếu cho cuộc thi của bạn.",
     "buildSlip": "Tạo phiếu dự đoán"
   },
+  "contestGuides": {
+    "winning": "Cách xác định người thắng",
+    "host": "Dành cho người tổ chức",
+    "quiz": {
+      "play": "Khi cuộc thi bắt đầu, chọn đáp án cho từng câu hỏi và gửi trước hạn.",
+      "winning": "Trả lời chính xác và gửi nhanh. Thời điểm gửi có thể ảnh hưởng đến thứ hạng của bạn.",
+      "host": "Chọn chủ đề người hâm mộ biết rõ và thông báo giờ bắt đầu."
+    },
+    "moment": {
+      "play": "Nhận ra hình ảnh. Chọn đáp án.",
+      "winning": "Trả lời chính xác và gửi nhanh. Thời điểm gửi có thể ảnh hưởng đến thứ hạng của bạn.",
+      "host": "Dùng ảnh người hâm mộ có thể nhận ra, chẳng hạn một trận đấu hoặc địa điểm đáng nhớ."
+    },
+    "prediction": {
+      "play": "Gửi dự đoán kết quả các sự kiện trước hạn.",
+      "winning": "Dự đoán đúng được tính điểm sau khi kết quả được xác nhận.",
+      "host": "Chọn sự kiện người hâm mộ theo dõi và thông báo hạn gửi dự đoán."
+    },
+    "word-chain": {
+      "play": "Nối các từ theo thứ tự bằng những chữ cái cho sẵn. Điền bảng và gửi một lần. Kết quả hiển thị khi cuộc thi kết thúc.",
+      "winning": "Từ đúng ở đúng vị trí được tính điểm. Người có điểm cao nhất thắng.",
+      "host": "Chọn chuỗi từ mà người hâm mộ thích giải."
+    },
+    "code-swap": {
+      "play": "Đăng ký trước khi hết hạn. Khi bắt đầu, chia sẻ mã của bạn và nhập mã của một thành viên cùng nhóm.",
+      "winning": "Các nhóm hoàn tất đổi mã sớm nhất sẽ thắng.",
+      "host": "Phù hợp để làm quen. Hãy thông báo sớm hạn đăng ký."
+    },
+    "creative": {
+      "play": "Đọc yêu cầu và gửi bài dự thi trước hạn.",
+      "winning": "Giám khảo chấm điểm. Các bài xếp hạng cao nhất thắng.",
+      "host": "Chọn đề bài giúp người hâm mộ thể hiện tài năng và nêu rõ tiêu chí chấm."
+    },
+    "word-reveal": {
+      "play": "Hoàn thành bảng từ dựa vào câu hỏi và các chữ cái cho sẵn. Điền bảng và gửi một lần. Kết quả hiển thị khi cuộc thi kết thúc.",
+      "winning": "Mỗi từ đúng đều được tính điểm, không cần theo thứ tự.",
+      "host": "Chọn chủ đề quen thuộc và nhắc mọi người kiểm tra đáp án trước khi gửi."
+    }
+  },
   "participationGuide": {
     "title": "Cách tham gia",
     "skip": "Bỏ qua",

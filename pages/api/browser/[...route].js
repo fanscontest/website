@@ -32,6 +32,8 @@ export default function browser(req, res) {
     projectId: process.env.FC_FIREBASE_PROJECT_ID,
     appId: process.env.FC_FIREBASE_APP_ID,
     storageBucket: process.env.FC_FIREBASE_STORAGE_BUCKET,
+    messagingSenderId: process.env.FC_FIREBASE_MESSAGING_SENDER_ID,
+    vapidKey: process.env.FC_FIREBASE_WEB_PUSH_PUBLIC_KEY,
   }
   return handler({
     origin,

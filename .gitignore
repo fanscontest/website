@@ -45,3 +45,4 @@ next-env.d.ts
 # Generated browser and server bundles
 /public/assets/
 /web/dist/
+/public/fc-notifications.js

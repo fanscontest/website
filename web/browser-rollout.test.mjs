@@ -209,7 +209,7 @@ test('a host can publish Creative and the four mobile-play formats with their ow
     },
   }
   for (const extra of [
-    { source_type: 'mc', source_id: 'quiz' },
+    { source_type: 'mc', source_id: 'quiz', zone_advantage: 0 },
     { source_type: 'mc', source_variant: 'moment', source_id: 'moment' },
     ...['word_chain', 'word_reveal'].map((kind) => ({
       source_type: 'guess',
@@ -236,6 +236,7 @@ test('a host can publish Creative and the four mobile-play formats with their ow
       extra.source_id || extra.source_variant || extra.source_type
     )
   }
+  assert.equal(sent[0].zone_advantage, 0)
   assert.equal(sent[0].no_of_puzzles, 2)
   assert.equal(sent[1].source_variant, 'moment')
   assert.equal(sent[2].matching_rule, 'by_position')
@@ -319,4 +320,348 @@ test('shared submissions respect the host Space and only show final placements a
   assert.equal((await request('shared/submission/entry')).value.rank, undefined)
   state = 'completed'
   assert.equal((await request('shared/submission/entry')).value.rank, 1)
+})
+
+test('community topics and private sheet subsets prepare an owned contest source without returning answers', async (t) => {
+  tenant(t, (path, method, body, query) => {
+    if (path === 'puzzles/search-puzzle-bank') {
+      assert.equal(query.get('format'), 'moment')
+      return { data: [{ category: ['Film'] }, { category: ['Film'] }] }
+    }
+    if (path === 'puzzles/get-topic-configuration')
+      return {
+        data: {
+          difficulty_settings: [
+            { difficulty: 'average', max_no_of_questions: 8 },
+          ],
+        },
+      }
+    if (path === 'puzzle-sheets/adhoc-community-sheet') {
+      assert.deepEqual(body, {
+        topic: 'Film',
+        difficulty: 'average',
+        format: 'moment',
+        no_of_questions: 2,
+      })
+      return { data: { id: 'sample', puzzles: [] } }
+    }
+    if (path === 'puzzle-sheets/adhoc-user-sheet') {
+      assert.deepEqual(body, { puzzle_sheet_id: 'mine', no_of_questions: 2 })
+      return { data: { id: 'sample', puzzles: [] } }
+    }
+    if (path === 'puzzle-sheets/sample')
+      return {
+        data: {
+          id: 'sample',
+          name: 'Film',
+          puzzles: [{ solution: 'a' }, { solution: 'b' }],
+        },
+      }
+  })
+  assert.deepEqual(
+    (await request('host/topics?format=moment&q=Film')).value.rows,
+    [{ keyword: 'Film', title: 'Film' }]
+  )
+  assert.equal(
+    (await request('host/topic-size?format=moment&topic=Film')).value.count,
+    8
+  )
+  for (const source of [{ topic: 'Film' }, { sheet: 'mine' }]) {
+    assert.deepEqual(
+      (
+        await request('host/prepare-sheet', 'POST', {
+          format: 'moment',
+          count: 2,
+          ...source,
+        })
+      ).value,
+      { id: 'sample', title: 'Film', count: 2 }
+    )
+  }
+})
+
+test('Prediction highlights reach the slip builder through the highlight target', async (t) => {
+  const { highlightedPair } = await import('./prediction-quick-build.mjs')
+  const highlight = (id, kind) => ({
+    target: { kind },
+    event: {
+      es_event_id: id,
+      name: id,
+      start_time: new Date(Date.now() + 3600000).toISOString(),
+      status: 'scheduled',
+      items: [{ id: 'winner', type: 'select', options: ['Home', 'Away'] }],
+    },
+  })
+  tenant(t, (path) => {
+    if (path === 'event-highlights')
+      return {
+        data: {
+          items: [
+            highlight('first', 'prediction_event'),
+            highlight('second', 'prediction_event'),
+            highlight('other', 'contest'),
+          ],
+        },
+      }
+  })
+  const { status, value } = await request('host/highlights')
+  assert.equal(status, 200)
+  assert.deepEqual(
+    value.rows.map((r) => r.id),
+    ['first', 'second']
+  )
+  const pair = highlightedPair(value.rows)
+  assert.deepEqual(pair.map((r) => r.id).sort(), ['first', 'second'])
+  assert.ok(pair.every((r) => r.items[0].id === 'winner'))
+})
+
+test('prediction quick build chooses two distinct upcoming highlights and valid picks', async () => {
+  const { highlightedPair } = await import('./prediction-quick-build.mjs')
+  const event = (id) => ({
+    id,
+    status: 'scheduled',
+    start: new Date(Date.now() + 3600000).toISOString(),
+    items: [...Array(10)].map((_, i) => ({ id: i, selectable: i !== 9 })),
+  })
+  assert.deepEqual(highlightedPair([event('a'), event('a')]), [])
+  const pair = highlightedPair([
+    event('a'),
+    event('b'),
+    { ...event('c'), status: 'ended' },
+    { ...event('d'), start: '2000-01-01' },
+  ])
+  assert.deepEqual(pair.map((e) => e.id).sort(), ['a', 'b'])
+  for (const e of pair) {
+    assert.equal(e.items.length, 6)
+    assert.ok(
+      e.items.every((i) => i.selectable && typeof i.double === 'boolean')
+    )
+  }
+})
+
+test('browser notifications register on the signed-in member endpoint', async (t) => {
+  tenant(t, (path, method, body) => {
+    if (path === 'members/browser-push-token' && method === 'POST') {
+      assert.deepEqual(body, { token: 'browser-device' })
+      return { data: {} }
+    }
+  })
+  assert.equal(
+    (
+      await request('settings/browser-push', 'POST', {
+        token: 'browser-device',
+      })
+    ).status,
+    200
+  )
+  assert.equal(
+    (await request('settings/browser-push', 'POST', { token: '' })).status,
+    422
+  )
+})
+
+test('a Creative host invites a juror by public Fan ID when their contest permits invitations', async (t) => {
+  let mode = 'invited'
+  const invitations = []
+  tenant(t, (path, method, body) => {
+    if (path === 'members/me') return { data: { platform_identity_id: 'host' } }
+    if (path === 'contests/art')
+      return {
+        data: {
+          id: 'art',
+          sender: { id: 'host' },
+          source_type: 'creative',
+          state: 'created',
+          juror_selection_mode: mode,
+        },
+      }
+    if (path === 'contests/art/jurors/invite/123456' && method === 'POST') {
+      invitations.push(path)
+      return { data: {} }
+    }
+  })
+  const invite = (fan) =>
+    request('host/contests/art/invite-juror', 'POST', { fan })
+  for (mode of ['invited', 'hybrid']) {
+    assert.equal(
+      (await request('host/contests/art')).value.canInviteJurors,
+      true
+    )
+  }
+  assert.equal((await invite('invalid')).status, 422)
+  assert.equal((await invite('123456')).status, 200)
+  mode = 'random'
+  assert.equal(
+    (await request('host/contests/art')).value.canInviteJurors,
+    false
+  )
+  assert.equal((await invite('123456')).status, 409)
+  assert.deepEqual(invitations, ['contests/art/jurors/invite/123456'])
+})
+
+test('only the creator of a paused Creative contest can advance it to judging', async (t) => {
+  let actor = 'visitor',
+    state = 'paused',
+    writes = 0
+  tenant(t, (path, method) => {
+    if (path === 'members/me') return { data: { platform_identity_id: actor } }
+    if (path === 'contests/art')
+      return {
+        data: {
+          id: 'art',
+          sender: { id: 'creator' },
+          source_type: 'creative',
+          state,
+        },
+      }
+    if (path === 'contests/art/force-proceed' && method === 'POST') {
+      writes++
+      return { data: {} }
+    }
+  })
+  const advance = () => request('host/contests/art/force-proceed', 'POST', {})
+  assert.equal((await advance()).status, 403)
+  actor = 'creator'
+  state = 'created'
+  assert.equal((await advance()).status, 409)
+  state = 'paused'
+  assert.equal((await advance()).status, 200)
+  assert.equal(writes, 1)
+})
+
+test('board review uses the authenticated review route and only accepts a publication decision', async (t) => {
+  const id = 'word_reveal:board',
+    path = 'host/board-review/' + id
+  tenant(t, (endpoint, method, body) => {
+    if (endpoint === 'admin/answer-boards')
+      return {
+        data: [
+          {
+            id,
+            prompt: 'At the market',
+            answers: [{ text: 'fruit' }],
+            review_status: 'pending_review',
+          },
+        ],
+      }
+    if (
+      endpoint ===
+        'admin/answer-boards/' + encodeURIComponent(id) + '/review' &&
+      method === 'PUT'
+    ) {
+      assert.deepEqual(body, { status: 'approved' })
+      return { data: { id } }
+    }
+  })
+  assert.deepEqual(
+    (await request('host/board-review?kind=word_reveal')).value.rows[0].answers,
+    ['fruit']
+  )
+  assert.notEqual(
+    (await request(path, 'PUT', { status: 'published' })).status,
+    200
+  )
+  assert.equal((await request(path, 'PUT', { status: 'approved' })).status, 200)
+})
+
+test('sponsorship actions use the signed-in member flag and never send their bearer token to analytics', async (t) => {
+  const original = process.env.FC_POSTHOG_PROJECT_TOKEN
+  t.after(() => {
+    if (original === undefined) delete process.env.FC_POSTHOG_PROJECT_TOKEN
+    else process.env.FC_POSTHOG_PROJECT_TOKEN = original
+  })
+  process.env.FC_POSTHOG_PROJECT_TOKEN = 'project-test'
+  let enabled = false,
+    writes = 0
+  t.mock.method(globalThis, 'fetch', async (url, options) => {
+    const dest = new URL(url)
+    if (dest.hostname === 'eu.i.posthog.com') {
+      assert.equal(options.headers.authorization, undefined)
+      assert.equal(JSON.parse(options.body).distinct_id, 'member-id')
+      return Response.json({ flags: { 'sponsorship-enabled': { enabled } } })
+    }
+    assert.equal(options.headers.authorization, 'Bearer member')
+    if (dest.pathname === '/members/me')
+      return Response.json({ data: { id: 'member-id' } })
+    assert.equal(dest.pathname, '/sponsors')
+    assert.equal(options.method, 'POST')
+    writes++
+    return Response.json({ data: { id: 'my-sponsor' } })
+  })
+  const create = () =>
+    request('host/sponsoring/sponsors', 'POST', { name: 'My brand' })
+  assert.equal((await create()).status, 404)
+  enabled = true
+  assert.equal((await create()).value.data.id, 'my-sponsor')
+  assert.equal(writes, 1)
+})
+
+test('graded answers are returned only for the viewer after completion', async (t) => {
+  let state = 'started'
+  const own = {
+    participant: { id: 'viewer' },
+    result: {
+      score: 1,
+      score_pct: '100',
+      graded_sheet: {
+        puzzles: [
+          {
+            question: 'Which city?',
+            options: { a: 'Lagos', b: 'Berlin' },
+            participant_answer: { option: 'b' },
+            correct_answer: { option: 'a' },
+            points_earned: 0,
+          },
+        ],
+      },
+    },
+  }
+  tenant(t, (path) => {
+    if (path === 'contests/quiz')
+      return {
+        data: {
+          id: 'quiz',
+          title: 'Cities',
+          source_type: 'mc',
+          state,
+          space: { id: 'general', access_type: 'public' },
+        },
+      }
+    if (
+      path === 'contests/quiz/live-ranking' ||
+      path === 'contests/quiz/grouped-scoreboard'
+    )
+      return {
+        data: {
+          contest: { id: 'quiz' },
+          member_participation: own,
+          scores_by_group: {
+            A: [
+              {
+                member: { id: 'other', display_name: 'Fan' },
+                result: {
+                  graded_sheet: {
+                    puzzles: [{ question: 'Excluded other answer' }],
+                  },
+                },
+              },
+            ],
+          },
+        },
+      }
+  })
+  const results = () => request('activity/contest/quiz/results')
+  assert.equal((await results()).value.mine.answers, undefined)
+  state = 'completed'
+  const final = (await results()).value
+  assert.deepEqual(final.mine.answers, [
+    {
+      question: 'Which city?',
+      submitted: 'Berlin',
+      correct: 'Lagos',
+      points: 0,
+      explanation: '',
+    },
+  ])
+  assert.doesNotMatch(JSON.stringify(final), /Excluded other answer/)
 })

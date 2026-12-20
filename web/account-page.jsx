@@ -1,6 +1,7 @@
 import { useWebLanguage } from './web-language'
 import React, { useEffect, useRef, useState } from 'react'
 import { accountHref } from './account-nav'
+import { onboardingStep } from './onboarding.mjs'
 import { connect } from './space-membership'
 
 function Policy({ title, sections }) {
@@ -62,7 +63,9 @@ export function AccountPage({
   openSession = connect,
   navigate = (path) => location.assign(path),
 }) {
-  const { translate } = useWebLanguage()
+  const { translate, native, locale } = useWebLanguage()
+  const [region, setRegion] = useState(page.region || '')
+  const [language, setLanguage] = useState(locale.split('-')[0])
   const reset = page.path === '/reset-password',
     signup = page.path === '/signup'
   const [session, setSession] = useState(null),
@@ -73,6 +76,25 @@ export function AccountPage({
     [error, setError] = useState(''),
     [message, setMessage] = useState('')
   const acceptedEmail = useRef(null)
+  const finish = async (api, member, next) => {
+    const revision = epoch.current
+    if (next === '/home') {
+      try {
+        if (!localStorage.getItem('fc_first_space_seen')) {
+          const owned = await api.community(member, 'owned')
+          if (revision !== epoch.current) return
+          if (owned.rows.length === 0 && !owned.next) {
+            localStorage.setItem('fc_first_space_seen', '1')
+            setStep('first-space')
+            return
+          }
+        }
+      } catch {
+        /* The invitation is optional. */
+      }
+    }
+    if (revision === epoch.current) currentNavigate.current(next)
+  }
   const proceed = useRef(false),
     locked = useRef(false),
     epoch = useRef(0)
@@ -104,15 +126,18 @@ export function AccountPage({
           try {
             const profile = await api.account(account, 'status')
             if (!active || revision !== epoch.current) return
-            if (profile.verified || account.emailVerified) {
+            setRegion(profile.country || page.region || '')
+            setLanguage(profile.language || locale.split('-')[0])
+            const next = onboardingStep(profile, account)
+            if (next === 'signed') {
               if (proceed.current && profile.language)
                 document.cookie =
                   'fc_locale=' +
                   encodeURIComponent(profile.language) +
                   '; Path=/; Max-Age=31536000; SameSite=Lax'
               setStep('signed')
-              if (proceed.current) currentNavigate.current(destination)
-            } else setStep('verify')
+              if (proceed.current) await finish(api, account, destination)
+            } else setStep(next)
           } catch (err) {
             if (!active || revision !== epoch.current) return
             if ([401, 404].includes(err.status)) setStep('profile')
@@ -136,7 +161,15 @@ export function AccountPage({
       epoch.current++
       stop?.()
     }
-  }, [page.firebase, openSession, reset, reload, destination])
+  }, [
+    page.firebase,
+    openSession,
+    reset,
+    reload,
+    destination,
+    page.region,
+    locale,
+  ])
 
   async function run(work) {
     if (locked.current || !session) return
@@ -167,13 +200,16 @@ export function AccountPage({
             fields.has('consent') ||
             acceptedEmail.current === user?.email?.toLowerCase(),
           provider,
+          language,
         })
         if (revision !== epoch.current) return
-        if (profile.verified || user.emailVerified) {
-          navigate(destination)
-          return
-        }
-        setStep('verify')
+        setRegion(
+          profile.country || String(fields.get('country')).toUpperCase()
+        )
+        const next = onboardingStep(profile, user)
+        if (next === 'signed') return finish(session, user, destination)
+        setStep(next)
+        if (next !== 'verify') return
         await session.account(user, 'resend')
         setMessage('Check your email for your verification code.')
       } else if (step === 'verify') {
@@ -181,8 +217,27 @@ export function AccountPage({
           code: fields.get('code'),
         })
         if (revision !== epoch.current) return
-        if (profile.verified) navigate(destination)
-        else setError('Your email is awaiting verification.')
+        const next = onboardingStep(profile, user)
+        if (next === 'signed') await finish(session, user, destination)
+        else if (next === 'verify')
+          setError('Your email is awaiting verification.')
+        else setStep(next)
+      } else if (step === 'region' || step === 'disclaimer') {
+        const profile = await session.account(
+          user,
+          step,
+          step === 'region' ? { country: region, language } : {}
+        )
+        if (revision !== epoch.current) return
+        const next = onboardingStep(profile, user)
+        if (next === 'signed') {
+          if (profile.country)
+            document.cookie =
+              'fc_region=' +
+              profile.country +
+              '; Path=/; Max-Age=31536000; SameSite=Lax'
+          await finish(session, user, destination)
+        } else setStep(next)
       } else if (reset) {
         try {
           await session.reset(fields.get('email'), destination)
@@ -210,6 +265,9 @@ export function AccountPage({
     {
       profile: 'Finish creating your account',
       verify: 'Verify your email',
+      'first-space': 'Create your first Space',
+      region: 'Choose your primary region',
+      disclaimer: native('onboarding.rewardsTitle'),
       signed: 'Your account',
       sent: 'Check your email',
     }[step] || page.title
@@ -285,7 +343,7 @@ export function AccountPage({
               <label>
                 {translate('Country')}
                 {page.countries?.length ? (
-                  <select name="country" defaultValue="" required>
+                  <select name="country" defaultValue={region} required>
                     <option disabled value="">
                       {translate('Select your country')}
                     </option>
@@ -346,6 +404,70 @@ export function AccountPage({
               >
                 {translate('Send a new code')}
               </button>
+            </>
+          )}
+          {step === 'region' && (
+            <form onSubmit={submit}>
+              <p>
+                {translate(
+                  'Choose the region whose contests you want to see most often.'
+                )}
+              </p>
+              <label>
+                {translate('Primary region')}
+                {page.countries?.length ? (
+                  <select
+                    required
+                    name="country"
+                    value={region}
+                    onChange={(e) => setRegion(e.target.value)}
+                  >
+                    <option value="">{translate('Select your country')}</option>
+                    {page.countries.map((c) => (
+                      <option key={c.code} value={c.code}>
+                        {c.name}
+                      </option>
+                    ))}
+                  </select>
+                ) : (
+                  <input
+                    required
+                    name="country"
+                    pattern="[A-Z]{2}"
+                    maxLength={2}
+                    value={region}
+                    onChange={(e) => setRegion(e.target.value.toUpperCase())}
+                  />
+                )}
+              </label>
+              <button className="button" disabled={disabled}>
+                {translate('Continue')}
+              </button>
+            </form>
+          )}
+          {step === 'disclaimer' && (
+            <form onSubmit={submit}>
+              {native('static.company.summary')
+                .split(/\n+/)
+                .map((line) => (
+                  <p key={line}>{line}</p>
+                ))}
+              <button className="button" disabled={disabled}>
+                {native('common.iAccept')}
+              </button>
+            </form>
+          )}
+          {step === 'first-space' && (
+            <>
+              <p>
+                {translate(
+                  'Host contests in your Space. Invite your loved ones, fans, or brand community.'
+                )}
+              </p>
+              <a className="button" href="/spaces/new">
+                {translate('Create a Space')}
+              </a>
+              <a href={destination}>{translate('Skip for now')}</a>
             </>
           )}
           {step === 'signed' && (

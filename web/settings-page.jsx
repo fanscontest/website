@@ -40,12 +40,24 @@ function Help({ page }) {
   if (section === 'support')
     return <a href="mailto:contact@fanscontest.com">contact@fanscontest.com</a>
   if (section === 'guide')
-    return article.map((step) => (
-      <section key={step.title}>
-        <h2>{step.title}</h2>
-        <p>{step.body}</p>
-      </section>
-    ))
+    return (
+      <div className="game-guides">
+        {article.map((guide) => (
+          <details
+            key={guide.slug}
+            id={guide.slug}
+            open={page.guide === guide.slug || undefined}
+          >
+            <summary>{guide.name}</summary>
+            <p>{guide.play}</p>
+            <h3>{guide.winningLabel}</h3>
+            <p>{guide.winning}</p>
+            <h3>{guide.hostLabel}</h3>
+            <p>{guide.host}</p>
+          </details>
+        ))}
+      </div>
+    )
   if (section === 'rules')
     return Object.entries(article).map(([key, group]) => (
       <section key={key}>
@@ -279,6 +291,54 @@ function RewardForm({ page, data, submit, busy }) {
   )
 }
 
+function BrowserNotifications({ page, session, user }) {
+  const { translate } = useWebLanguage()
+  const [enabled, setEnabled] = useState(false),
+    [available, setAvailable] = useState(false)
+  const [busy, setBusy] = useState(false),
+    [error, setError] = useState('')
+  useEffect(() => {
+    setAvailable(
+      !!page.firebase?.vapidKey &&
+        !!page.firebase?.messagingSenderId &&
+        'Notification' in window &&
+        'PushManager' in window &&
+        'serviceWorker' in navigator
+    )
+    setEnabled(
+      window.Notification?.permission === 'granted' &&
+        localStorage.getItem('fc_browser_push_member') === user.uid
+    )
+  }, [page.firebase, user.uid])
+  if (!available) return null
+  return (
+    <section>
+      <h2>{translate('This browser')}</h2>
+      <button
+        type="button"
+        disabled={busy}
+        onClick={async () => {
+          setBusy(true)
+          setError('')
+          try {
+            await session.setBrowserPush(user, !enabled)
+            setEnabled(!enabled)
+          } catch (e) {
+            setError(e.message)
+          } finally {
+            setBusy(false)
+          }
+        }}
+      >
+        {translate(
+          enabled ? 'Turn off browser alerts' : 'Enable browser alerts'
+        )}
+      </button>
+      {error && <p role="alert">{translate(error)}</p>}
+    </section>
+  )
+}
+
 function Preferences({ page, data, save, busy }) {
   const c = page.copy
   const [offsets, setOffsets] = useState(
@@ -417,6 +477,10 @@ function MemberSettings({ page, session, user }) {
         window.dispatchEvent(new Event('fc-member-summary-changed'))
       if (view === 'region') {
         document.cookie =
+          'fc_region=' +
+          values.country_code +
+          '; Path=/; Max-Age=31536000; SameSite=Lax'
+        document.cookie =
           'fc_locale=' +
           encodeURIComponent(fields.language_code) +
           '; Path=/; Max-Age=31536000; SameSite=Lax'
@@ -518,7 +582,10 @@ function MemberSettings({ page, session, user }) {
       ) : view === 'rewards' ? (
         <RewardForm key={formVersion} {...{ page, data, submit, busy }} />
       ) : view === 'preferences' ? (
-        <Preferences {...{ page, data, save, busy }} />
+        <>
+          <Preferences {...{ page, data, save, busy }} />
+          <BrowserNotifications {...{ page, session, user }} />
+        </>
       ) : view === 'inbox' ? (
         <>
           <a href={pageHref('/settings/notifications', page.offline)}>

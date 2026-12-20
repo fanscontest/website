@@ -140,7 +140,13 @@ export function InviteJuror({ api, id }) {
       >
         <label>
           Fan ID
-          <input required name="fan" />
+          <input
+            required
+            name="fan"
+            inputMode="numeric"
+            pattern="[0-9]{6}"
+            maxLength={6}
+          />
         </label>
         <button disabled={busy}>Send invitation</button>
       </form>
