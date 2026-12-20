@@ -5,10 +5,14 @@ type ContestResponse = {
   id: string
   title: string
   description?: string
+  state?: string
+  no_of_groups?: number
+  winners_per_group?: number
+  participation_rules?: { allowed_regions?: { name?: string }[] | null }
   source_type: string
   source_variant?: string
   header_image_url?: string
-  space?: { name: string; access_type: string; header_image_url?: string }
+  space?: { id?: string; name: string; access_type: string; header_image_url?: string }
   timing?: { start_at?: string; end_at?: string }
 }
 
@@ -33,17 +37,22 @@ function formatName(contest: ContestResponse) {
   }
 }
 
-export const getPublicContest = cache(async (id: string) => {
-  if (!/^[\w-]{1,150}$/.test(id)) notFound()
+const validId = (id: string) => /^[\w-]{1,150}$/.test(id)
 
+function publicRequest(path: string) {
   const base = process.env.FC_PUBLIC_API_URL || (process.env.VERCEL_ENV === 'production'
     ? 'https://api-v2.fanscontest.com' : 'https://api-v2.fanscontest.dev')
-  const response = await fetch(new URL('public/contests/' + id, base.replace(/\/?$/, '/')), {
+  return fetch(new URL('public/' + path, base.replace(/\/?$/, '/')), {
     headers: { accept: 'application/json' },
     cache: 'no-store',
     redirect: 'error',
     signal: AbortSignal.timeout(5000),
   })
+}
+
+export const getPublicContest = cache(async (id: string) => {
+  if (!validId(id)) notFound()
+  const response = await publicRequest('contests/' + id)
   if (response.status === 403 || response.status === 404) notFound()
   if (!response.ok) throw new Error('Public contest service unavailable')
 
@@ -55,6 +64,27 @@ export const getPublicContest = cache(async (id: string) => {
   return {
     id, title: data.title, description: data.description, space: data.space.name,
     format: formatName(data), cover: coverUrl(data.header_image_url) ?? coverUrl(data.space.header_image_url),
+    spaceId: data.space.id, state: data.state, groups: data.no_of_groups, winnersPerGroup: data.winners_per_group,
+    regions: data.participation_rules?.allowed_regions?.map(region => region.name).filter(Boolean),
     starts: data.timing?.start_at, ends: data.timing?.end_at,
   }
 })
+
+export async function otherSpaceContests(spaceId: string | undefined, currentId: string) {
+  if (!spaceId || !validId(spaceId)) return []
+  try {
+    const response = await publicRequest('spaces/' + spaceId + '/contests?limit=6')
+    if (!response.ok) return []
+    const { data } = await response.json()
+    if (!Array.isArray(data)) return []
+    return (data as ContestResponse[]).filter(row => row?.space?.access_type === 'public' &&
+      row.space.id === spaceId && typeof row.id === 'string' && validId(row.id) &&
+      row.id !== currentId && typeof row.title === 'string' && row.title.trim()
+    ).slice(0, 3).map(row => ({
+      id: row.id, title: row.title, format: formatName(row), starts: row.timing?.start_at,
+    }))
+  } catch {
+    // The invite still works when the Space list is temporarily unavailable.
+    return []
+  }
+}
