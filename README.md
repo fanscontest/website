@@ -7,3 +7,7 @@ Use Node.js 22 or newer and pnpm. Run `pnpm install --frozen-lockfile` and `pnpm
 ## Design reference
 
 The [approved four-friends landing-page mockup](https://github.com/fanscontest/designs/tree/a9f60103de0cb8cc3594c8a703e6a3c599e63e57/mockups/website/four-friends) includes the desktop and phone references and an interactive prototype. The live homepage is implemented in [components/landing.tsx](components/landing.tsx).
+
+## Shared contest links
+
+`/contest/:id` renders guest-visible contest details and sharing metadata from the Fans Contest public API. Vercel Preview and local development use the staging API. Vercel Production uses the production API. Set the server-side `FC_PUBLIC_API_URL` to override the base URL. To verify the route, run `pnpm build` then `node --test scripts/shared-contest.test.mjs`.

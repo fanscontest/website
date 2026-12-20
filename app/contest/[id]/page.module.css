@@ -1,0 +1,10 @@
+.page { padding-block: clamp(24px, 5vw, 72px); }
+.contest { max-width: 860px; margin-inline: auto; overflow: hidden; border: 1px solid var(--line); border-radius: 20px; }
+.cover { display: block; width: 100%; aspect-ratio: 16 / 7; object-fit: cover; background: var(--soft); }
+.details { padding: clamp(20px, 5vw, 48px); overflow-wrap: anywhere; }
+.format { color: var(--plum); font-weight: 600; }
+.details h1 { font-size: clamp(36px, 6vw, 64px); margin: 8px 0 12px; }
+.description { white-space: pre-line; }
+.times { display: flex; flex-wrap: wrap; gap: 12px 36px; margin: 24px 0; }
+.times dt { font-size: 0.875rem; }
+.times dd { margin: 2px 0 0; font-weight: 600; }
