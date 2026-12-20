@@ -10,7 +10,7 @@ The [approved four-friends landing-page mockup](https://github.com/fanscontest/d
 
 ## Shared contest links
 
-`/contest/:id` renders guest-visible contest details and sharing metadata from the Fans Contest public API. Vercel Preview and local development use the staging API. Vercel Production uses the production API. Set the server-side `FC_PUBLIC_API_URL` to override the base URL. To verify the route, run `pnpm build` then `node --test scripts/shared-contest.test.mjs`.
+`/contest/:id` renders guest-visible contest details and sharing metadata from the Fans Contest public API. To verify the route, run `pnpm build` then `node --test scripts/shared-contest.test.mjs`.
 
 Public Space links use `/space/:id`. Guests can browse the host’s community information and paginated public contests. Contest pages link back to the hosting Space.
 
@@ -20,7 +20,9 @@ Public Space links use `/space/:id`. Guests can browse the host’s community in
 
 Open `/home` for the community feed, `/play` for contests, `/spaces` for communities and `/host` for creator tools. Shared links open the public Contest, Space or scoreboard directly. Prediction, Creative and Code Swap accept browser participation. Quiz, Moment, Word Chain and Word Reveal can be hosted on the web and played in the app.
 
-Set the Firebase web client settings for each Vercel environment to enable member flows: `FC_FIREBASE_API_KEY`, `FC_FIREBASE_AUTH_DOMAIN`, `FC_FIREBASE_PROJECT_ID`, and `FC_FIREBASE_APP_ID`. Media uploads also require `FC_FIREBASE_STORAGE_BUCKET` and the existing Firebase Storage permissions. Use the same Firebase project as the corresponding Fans Contest API. An authorized web domain is required for OAuth redirects. Optional providers are configured with `FC_WEB_AUTH_PROVIDERS` (comma-separated `google` and/or `apple`).
+Staging and production share the registered Fans Contest Firebase web app. Its public sign-in and storage settings live in [lib/firebase-web.json](lib/firebase-web.json). Email sign-in works with these settings on every deployment. For Google or Apple sign-in, authorize the website hostname in Firebase and enable the provider in `FC_WEB_AUTH_PROVIDERS`.
+
+Set `FC_APP_ENV=staging` or `FC_APP_ENV=production` on any host to select the Fans Contest API for both public pages and signed-in requests. Vercel automatically uses production for Production deployments and staging for Previews when this setting is absent. Local development defaults to staging. On another host, set `FC_APP_ENV=production` for the live site. If hosting staging on a custom URL, set `FC_PUBLIC_ORIGIN` to that URL for absolute links. Local tests can point both routes to a test API with `FC_PUBLIC_API_URL`.
 
 Run `pnpm test:web` for the browser journeys, then `pnpm build`, `pnpm typecheck` and `node --test scripts/shared-contest.test.mjs` to check the built site. The API must serve `GET /public/home` and `GET /public/contests/:id/gallery` for the discovery feed and public Creative gallery.
 

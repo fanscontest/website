@@ -1,5 +1,6 @@
 import { cache } from 'react'
 import { notFound } from 'next/navigation'
+import { websiteEnvironment } from './website-environment.mjs'
 
 import {contestMechanics, type ContestMechanics} from '@/web/contest-mechanics'
 
@@ -47,9 +48,8 @@ function formatName(contest: ContestResponse) {
 const validId = (id: string) => /^[\w-]{1,150}$/.test(id)
 
 export function publicRequest(path: string) {
-  const base = process.env.FC_PUBLIC_API_URL || (process.env.VERCEL_ENV === 'production'
-    ? 'https://api-v2.fanscontest.com' : 'https://api-v2.fanscontest.dev')
-  return fetch(new URL('public/' + path, base.replace(/\/?$/, '/')), {
+  const { apiBase } = websiteEnvironment()
+  return fetch(new URL('public/' + path, apiBase.replace(/\/?$/, '/')), {
     headers: { accept: 'application/json' },
     cache: 'no-store',
     redirect: 'error',
