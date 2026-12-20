@@ -6,6 +6,7 @@
 .kicker span { padding-left: 12px; border-left: 1px solid #c7b9c9; color: #5e5161; font-weight: 400; }
 .lead h1 { font-size: clamp(42px, 5.2vw, 76px); margin: 12px 0; text-wrap: balance; }
 .host { margin: 0; }
+.host a { font-weight: 600; color: var(--plum); text-decoration: underline; text-underline-offset: 3px; }
 .when { margin: 16px 0 0; font-weight: 600; }
 .lead a { margin-top: 20px; }
 .cover { display: block; width: min(41%, 470px); aspect-ratio: 16 / 9; object-fit: cover; border-radius: 14px; }
