@@ -1,3 +1,4 @@
+import { AccountLayout } from './account-layout'
 import { useWebLanguage } from './web-language'
 import React, { useEffect, useRef, useState } from 'react'
 import { accountHref } from './account-nav'
@@ -274,7 +275,7 @@ export function AccountPage({
   const disabled = busy || !ready || !session
   return (
     <>
-      <main id="main" className="wrap account-layout">
+      <AccountLayout page={page}>
         <section className="panel account-panel">
           <h1>{translate(title)}</h1>
           {step === 'credentials' && (
@@ -531,7 +532,7 @@ export function AccountPage({
             </nav>
           )}
         </section>
-      </main>
+      </AccountLayout>
     </>
   )
 }

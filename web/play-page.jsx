@@ -1,3 +1,4 @@
+import { FormatMark } from './format-mark'
 import React, { useEffect, useState } from 'react'
 import { contestPresentation } from './formats.mjs'
 import { accountHref } from './account-nav'
@@ -173,6 +174,7 @@ function AroundSpaces({ rows, page, canEnter }) {
   for (const c of rows)
     if (cards.length < 3 && !cards.includes(c)) cards.push(c)
   if (!cards.length) return null
+  const sharedCover = cards.length > 1 && cards.every(c => c.image === cards[0].image)
   return (
     <section className="shelf">
       <div className="sec-head">
@@ -182,7 +184,7 @@ function AroundSpaces({ rows, page, canEnter }) {
         </h2>
         <a href="#contest-floor">{t('Browse contests')} ↓</a>
       </div>
-      <div className="spotlights">
+      <div className={sharedCover ? 'spotlights compact-shelf' : 'spotlights'}>
         {cards.map((c) => {
           const type = formatStyle(c),
             format = native(
@@ -195,7 +197,9 @@ function AroundSpaces({ rows, page, canEnter }) {
           )
           return (
             <article className={'spot ' + type} key={c.id}>
-              {type === 'music' && c.image !== '/assets/afrobeats.jpg' ? (
+              {sharedCover ? (
+                <FormatMark type={c.sourceVariant || c.sourceType} />
+              ) : type === 'music' && c.image !== '/assets/afrobeats.jpg' ? (
                 <div className="swap-passes" aria-hidden="true">
                   {cover}
                   <span>⇄</span>

@@ -353,7 +353,7 @@ function ActivityPanel({ page, state, refresh }) {
         <p role="alert">
           {translate(error)}{' '}
           {state.expired && (
-            <a href={accountHref('/login', page)}>{translate('Log in')}</a>
+            <a className="button" href={accountHref('/login', page)}>{translate('Log in')}</a>
           )}
         </p>
       ) : view === 'results' ? (
@@ -451,7 +451,7 @@ function PersonalActivity({ page, openSession }) {
               </p>
             </>
           )}
-          <a href={accountHref('/login', page)}>{translate('Log in')}</a>
+          <a className="button" href={accountHref('/login', page)}>{translate('Log in')}</a>
         </section>
       )}
     </>
