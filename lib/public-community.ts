@@ -39,7 +39,7 @@ function formatName(contest: ContestResponse) {
 
 const validId = (id: string) => /^[\w-]{1,150}$/.test(id)
 
-function publicRequest(path: string) {
+export function publicRequest(path: string) {
   const base = process.env.FC_PUBLIC_API_URL || (process.env.VERCEL_ENV === 'production'
     ? 'https://api-v2.fanscontest.com' : 'https://api-v2.fanscontest.dev')
   return fetch(new URL('public/' + path, base.replace(/\/?$/, '/')), {

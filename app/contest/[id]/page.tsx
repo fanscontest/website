@@ -62,7 +62,15 @@ export default async function ContestPage({ params }: Props) {
             <h1 id="contest-title">{contest.title}</h1>
             <p className={styles.host}>Hosted in {contest.spaceId ? <a href={'/space/' + encodeURIComponent(contest.spaceId)}>{contest.space}</a> : <strong>{contest.space}</strong>}</p>
             {when && <p className={styles.when}><time dateTime={contest.starts}>{when}</time></p>}
-            <a className="button plum" href={'com.fanscontest://contest/' + contest.id}>Open in the Fans Contest app</a>
+            {contest.state === 'completed' ? (
+              <a className="button plum" href={'/scoreboard/' + contest.id}>View results</a>
+            ) : (
+              <>
+                <a className="button plum" href={'com.fanscontest://contest/' + contest.id}>Open in the Fans Contest app</a>
+                {['started', 'closed', 'judging'].includes(contest.state ?? '') &&
+                  <a className={styles.standings} href={'/scoreboard/' + contest.id}>View standings</a>}
+              </>
+            )}
           </div>
           {contest.cover && <img className={styles.cover} src={contest.cover} alt="" />}
         </div>

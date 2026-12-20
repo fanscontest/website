@@ -33,3 +33,4 @@
   .overview, .more ul { grid-template-columns: 1fr; gap: 24px; }
   .more ul { gap: 0; }
 }
+.standings { display: inline-block; margin-inline-start: 16px; color: var(--plum); text-decoration: underline; text-underline-offset: 3px; }
