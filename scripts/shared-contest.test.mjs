@@ -14,9 +14,21 @@ test('shared contest pages on the built website', async (t) => {
   const calls = []
   const api = createServer((req, res) => {
     calls.push({ path: req.url, cookie: req.headers.cookie, auth: req.headers.authorization })
+    if (req.url === '/public/spaces/music' || req.url === '/public/spaces/restricted') {
+      const id = req.url.split('/').pop()
+      return res.writeHead(200, { 'Content-Type': 'application/json' }).end(JSON.stringify({
+        data: { id, name: id === 'music' ? 'Match Club' : 'Invisible Club', code: 'MATCH',
+          access_type: id === 'music' ? 'public' : 'restricted', access_code: 'secret-space-code',
+          owner: { display_name: 'Amara' }, stats: { members_count: 21 }, regions: [{ name: 'Nigeria' }] },
+      }))
+    }
+    if (req.url === '/public/spaces/music/contests?limit=6&cursor=next') {
+      return res.writeHead(200, { 'Content-Type': 'application/json' }).end(JSON.stringify({ data: [] }))
+    }
     if (req.url === '/public/spaces/music/contests?limit=6') {
       const row = { id: 'another', title: 'Sunday picks', space: { id: 'music', access_type: 'public' }, source_type: 'prediction' }
       return res.writeHead(200, { 'Content-Type': 'application/json' }).end(JSON.stringify({
+        pagination: { next_cursor: 'next', has_next: true },
         data: [row, { ...row, id: 'weekend' }, { ...row, id: 'hidden', space: { id: 'music', access_type: 'restricted' } }],
       }))
     }
@@ -58,6 +70,23 @@ test('shared contest pages on the built website', async (t) => {
   assert.doesNotMatch(html, /href="\/contest\/hidden"/)
   assert.deepEqual(calls, ['/public/contests/weekend', '/public/spaces/music/contests?limit=6']
     .map(path => ({ path, cookie: undefined, auth: undefined })))
+
+  assert.match(html, /href="\/space\/music"/)
+  const space = await get('/space/music')
+  assert.equal(space.status, 200)
+  const spaceHtml = await space.text()
+  assert.match(spaceHtml, /<h1[^>]*>Match Club<\/h1>/)
+  assert.match(spaceHtml, /com\.fanscontest:\/\/space\/music/)
+  assert.match(spaceHtml, /href="\/contest\/another"/)
+  assert.match(spaceHtml, /href="\/space\/music\?cursor=next#contests"/)
+  assert.doesNotMatch(spaceHtml, /secret-space-code|href="\/contest\/hidden"/)
+  const nextPage = await get('/space/music?cursor=next')
+  assert.equal(nextPage.status, 200)
+  assert.match(await nextPage.text(), /No more public contests/)
+  const restricted = await get('/space/restricted')
+  assert.equal(restricted.status, 404)
+  assert.doesNotMatch(await restricted.text(), /Invisible Club|secret-space-code/)
+  assert.ok(calls.every(call => !call.path.startsWith('/public/spaces/restricted/contests')))
 
   for (const id of ['private', 'forbidden', 'missing']) {
     const response = await get('/contest/' + id)

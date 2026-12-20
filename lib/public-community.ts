@@ -70,21 +70,62 @@ export const getPublicContest = cache(async (id: string) => {
   }
 })
 
+type SpaceResponse = {
+  id: string
+  name: string
+  access_type: string
+  header_image_url?: string
+  code?: string
+  owner?: { display_name?: string }
+  stats?: { members_count?: number }
+  regions?: { name?: string }[]
+}
+
+export const getPublicSpace = cache(async (id: string) => {
+  if (!validId(id)) notFound()
+  const response = await publicRequest('spaces/' + id)
+  if (response.status === 403 || response.status === 404) notFound()
+  if (!response.ok) throw new Error('Public Space service unavailable')
+
+  const { data }: { data?: SpaceResponse } = await response.json()
+  if (data?.id !== id) throw new Error('Unexpected public Space response')
+  if (data.access_type !== 'public') notFound()
+  if (!data.name?.trim()) throw new Error('Incomplete public Space')
+  return {
+    id, name: data.name, owner: data.owner?.display_name, code: data.code,
+    cover: coverUrl(data.header_image_url), members: data.stats?.members_count,
+    regions: data.regions?.map(region => region.name).filter(Boolean),
+  }
+})
+
+export async function spaceContestPage(spaceId: string, cursor?: string) {
+  const query = new URLSearchParams({ limit: '6' })
+  if (cursor) query.set('cursor', cursor)
+  try {
+    const response = await publicRequest('spaces/' + spaceId + '/contests?' + query)
+    if (!response.ok) return null
+    const { data, pagination } = await response.json()
+    if (!Array.isArray(data)) return null
+    const rows = (data as ContestResponse[]).filter(row => row?.space?.access_type === 'public' &&
+      row.space.id === spaceId && typeof row.id === 'string' && validId(row.id) &&
+      typeof row.title === 'string' && row.title.trim()
+    ).map(row => ({
+      id: row.id, title: row.title, format: formatName(row), starts: row.timing?.start_at, state: row.state,
+    }))
+    const next = pagination?.next_cursor
+    return { rows, next: pagination?.has_next && typeof next === 'string' && next !== cursor && next.length <= 2048 ? next : undefined }
+  } catch {
+    return null
+  }
+}
+
 export async function otherSpaceContests(spaceId: string | undefined, currentId: string) {
   if (!spaceId || !validId(spaceId)) return []
-  try {
-    const response = await publicRequest('spaces/' + spaceId + '/contests?limit=6')
-    if (!response.ok) return []
-    const { data } = await response.json()
-    if (!Array.isArray(data)) return []
-    return (data as ContestResponse[]).filter(row => row?.space?.access_type === 'public' &&
-      row.space.id === spaceId && typeof row.id === 'string' && validId(row.id) &&
-      row.id !== currentId && typeof row.title === 'string' && row.title.trim()
-    ).slice(0, 3).map(row => ({
-      id: row.id, title: row.title, format: formatName(row), starts: row.timing?.start_at,
-    }))
-  } catch {
-    // The invite still works when the Space list is temporarily unavailable.
-    return []
-  }
+  const page = await spaceContestPage(spaceId)
+  return page?.rows.filter(row => row.id !== currentId).slice(0, 3) ?? []
+}
+
+export const contestStates: Record<string, string> = {
+  created: 'Upcoming', started: 'In progress', closed: 'Entries closed', completed: 'Completed',
+  paused: 'Paused', cancelled: 'Cancelled', judging: 'Judging',
 }
