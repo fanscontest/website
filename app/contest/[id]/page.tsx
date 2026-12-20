@@ -52,6 +52,9 @@ export default async function ContestPage({ params }: Props) {
   const others = await otherSpaceContests(contest.spaceId, contest.id)
   const when = schedule(contest.starts, contest.ends)
   const guide = guides[contest.format]
+  const browser = ['Creative', 'Prediction', 'Code Swap'].includes(contest.format)
+  const active = ['created', 'started'].includes(contest.state ?? '') &&
+    (!contest.ends || Date.parse(contest.ends) > Date.now())
   const status = contest.state && contestStates[contest.state]
   return (
     <main id="main" className={styles.page}>
@@ -66,7 +69,11 @@ export default async function ContestPage({ params }: Props) {
               <a className="button plum" href={'/scoreboard/' + contest.id}>View results</a>
             ) : (
               <>
-                <a className="button plum" href={'com.fanscontest://contest/' + contest.id}>Open in the Fans Contest app</a>
+                {browser && (active || contest.state === 'judging') ? (
+                  <a className="button plum" href={'/contest/' + contest.id + '?view=entry'}>
+                    {contest.state === 'judging' ? 'View entries and judging' : contest.format === 'Code Swap' ? 'Open Code Swap' : contest.format === 'Creative' ? 'Open Creative contest' : 'Open prediction slip'}
+                  </a>
+                ) : active ? <a className="button plum" href={'com.fanscontest://contest/' + contest.id}>Play this contest in the Fans Contest app</a> : null}
                 {['started', 'closed', 'judging'].includes(contest.state ?? '') &&
                   <a className={styles.standings} href={'/scoreboard/' + contest.id}>View standings</a>}
               </>
@@ -84,6 +91,7 @@ export default async function ContestPage({ params }: Props) {
           </section>}
           <section className={styles.facts} aria-label="Contest details">
             <h2>Contest details</h2>
+            {contest.format === 'Creative' && ['judging','closed','completed'].includes(contest.state ?? '') && <a className={styles.standings} href={'/contest/' + contest.id + '?view=gallery'}>Explore the gallery</a>}
             <dl>
               <div><dt>Format</dt><dd>{contest.format}</dd></div>
               {!!contest.groups && contest.groups > 0 && <div><dt>Groups</dt><dd>{contest.groups}</dd></div>}

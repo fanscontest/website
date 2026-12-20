@@ -35,7 +35,7 @@ export default async function SpacePage({ params, searchParams }: Props) {
           <p className={styles.label}>Public Space</p>
           <h1 id="space-name">{space.name}</h1>
           {space.owner && <p>Hosted by <strong>{space.owner}</strong></p>}
-          <a className="button plum" href={'com.fanscontest://space/' + space.id}>Open Space in the app</a>
+          <a className="button plum" href={'/spaces/' + space.id}>Visit member area</a>
         </div>
         {space.cover && <img className={styles.cover} src={space.cover} alt="" />}
       </section>

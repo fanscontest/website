@@ -15,25 +15,7 @@ test('shared contest pages on the built website', async (t) => {
   const api = createServer((req, res) => {
     calls.push({ path: req.url, cookie: req.headers.cookie, auth: req.headers.authorization })
     if (req.url === '/public/spaces/music' || req.url === '/public/spaces/restricted') {
-      const boardPath = /^\/public\/contests\/([\w-]+)\/(grouped-scoreboard|live-ranking)$/.exec(req.url)
-    if (boardPath) {
-      const [, id, endpoint] = boardPath
-      if (id === 'pending') return res.writeHead(404).end()
-      const final = id === 'graded'
-      if (endpoint !== (final ? 'grouped-scoreboard' : 'live-ranking')) return res.writeHead(500).end()
-      const row = (name, rank, score) => ({
-        member: { display_name: name }, contest_id: id,
-        result: { group_rank: rank, score, score_pct: '0', is_contest_winner: true, graded_sheet: 'do-not-share-answers' },
-      })
-      return res.writeHead(200, { 'Content-Type': 'application/json' }).end(JSON.stringify({
-        data: {
-          contest: { id, state: final ? 'completed' : 'started', space: { access_type: 'public', id: 'music' } },
-          member_participation: { private_info: 'do-not-share-this' },
-          scores_by_group: { A: [row('Bola', 2, 0), row('Ada', 1, 10)], B: [row('Kay', 1, 6)] },
-        },
-      }))
-    }
-    const id = req.url.split('/').pop()
+      const id = req.url.split('/').pop()
       return res.writeHead(200, { 'Content-Type': 'application/json' }).end(JSON.stringify({
         data: { id, name: id === 'music' ? 'Match Club' : 'Invisible Club', code: 'MATCH',
           access_type: id === 'music' ? 'public' : 'restricted', access_code: 'secret-space-code',
@@ -76,8 +58,8 @@ test('shared contest pages on the built website', async (t) => {
     res.writeHead(200, { 'Content-Type': 'application/json' }).end(JSON.stringify({
       data: {
         id, state: id === 'graded' ? 'completed' : id === 'upcoming' ? 'created' : 'started', title: 'Weekend forecasts', description: 'Pick this weekend’s results.',
-        source_type: 'prediction', no_of_groups: 3, winners_per_group: 2, space: { id: 'music', name: 'Match Club', access_type: id === 'private' ? 'restricted' : 'public', access_code: 'never-render-this-code' },
-        timing: { start_at: '2026-12-20T19:00:00Z' },
+        source_type: id.startsWith('quiz-') ? 'mc' : 'prediction', no_of_groups: 3, winners_per_group: 2, space: { id: 'music', name: 'Match Club', access_type: id === 'private' ? 'restricted' : 'public', access_code: 'never-render-this-code' },
+        timing: { start_at: '2026-12-20T19:00:00Z', ...(id === 'quiz-ended' && {end_at:'2000-01-01T10:00:00Z'}) },
       },
     }))
   })
@@ -96,7 +78,7 @@ test('shared contest pages on the built website', async (t) => {
   const html = await publicPage.text()
   assert.match(html, /<h1[^>]*>Weekend forecasts<\/h1>/)
   assert.match(html, /Match Club/)
-  assert.match(html, /com\.fanscontest:\/\/contest\/weekend/)
+  assert.match(html, /href="\/contest\/weekend\?view=entry"/)
   assert.match(html, /property="og:title" content="Weekend forecasts"/)
   assert.match(html, /rel="canonical" href="https:\/\/fanscontest\.com\/contest\/weekend"/)
   assert.doesNotMatch(html, /never-render-this-code/)
@@ -112,7 +94,7 @@ test('shared contest pages on the built website', async (t) => {
   assert.equal(space.status, 200)
   const spaceHtml = await space.text()
   assert.match(spaceHtml, /<h1[^>]*>Match Club<\/h1>/)
-  assert.match(spaceHtml, /com\.fanscontest:\/\/space\/music/)
+  assert.match(spaceHtml, /href="\/spaces\/music"/)
   assert.match(spaceHtml, /href="\/contest\/another"/)
   assert.match(spaceHtml, /href="\/space\/music\?cursor=next#contests"/)
   assert.doesNotMatch(spaceHtml, /secret-space-code|href="\/contest\/hidden"/)
@@ -146,6 +128,12 @@ test('shared contest pages on the built website', async (t) => {
   assert.equal((await get('/scoreboard/private')).status, 404)
   assert.ok(calls.every(call => !/^\/public\/contests\/(upcoming|private)\/(grouped-scoreboard|live-ranking)/.test(call.path)))
   assert.match(await (await get('/contest/graded')).text(), /href="\/scoreboard\/graded"/)
+  const appOnly = await (await get('/contest/quiz-open')).text()
+  assert.match(appOnly, /com\.fanscontest:\/\/contest\/quiz-open/)
+  assert.doesNotMatch(appOnly, /href="\/contest\/quiz-open\?view=entry"/)
+  const ended = await (await get('/contest/quiz-ended')).text()
+  assert.doesNotMatch(ended, /com\.fanscontest:\/\/contest\/quiz-ended/)
+  assert.match(ended, /href="\/scoreboard\/quiz-ended"/)
   assert.equal((await get('/')).status, 200)
   assert.equal((await get('/help')).status, 200)
   for (const file of ['apple-app-site-association', 'assetlinks.json']) {
