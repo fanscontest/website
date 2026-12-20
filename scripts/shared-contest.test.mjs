@@ -15,7 +15,25 @@ test('shared contest pages on the built website', async (t) => {
   const api = createServer((req, res) => {
     calls.push({ path: req.url, cookie: req.headers.cookie, auth: req.headers.authorization })
     if (req.url === '/public/spaces/music' || req.url === '/public/spaces/restricted') {
-      const id = req.url.split('/').pop()
+      const boardPath = /^\/public\/contests\/([\w-]+)\/(grouped-scoreboard|live-ranking)$/.exec(req.url)
+    if (boardPath) {
+      const [, id, endpoint] = boardPath
+      if (id === 'pending') return res.writeHead(404).end()
+      const final = id === 'graded'
+      if (endpoint !== (final ? 'grouped-scoreboard' : 'live-ranking')) return res.writeHead(500).end()
+      const row = (name, rank, score) => ({
+        member: { display_name: name }, contest_id: id,
+        result: { group_rank: rank, score, score_pct: '0', is_contest_winner: true, graded_sheet: 'do-not-share-answers' },
+      })
+      return res.writeHead(200, { 'Content-Type': 'application/json' }).end(JSON.stringify({
+        data: {
+          contest: { id, state: final ? 'completed' : 'started', space: { access_type: 'public', id: 'music' } },
+          member_participation: { private_info: 'do-not-share-this' },
+          scores_by_group: { A: [row('Bola', 2, 0), row('Ada', 1, 10)], B: [row('Kay', 1, 6)] },
+        },
+      }))
+    }
+    const id = req.url.split('/').pop()
       return res.writeHead(200, { 'Content-Type': 'application/json' }).end(JSON.stringify({
         data: { id, name: id === 'music' ? 'Match Club' : 'Invisible Club', code: 'MATCH',
           access_type: id === 'music' ? 'public' : 'restricted', access_code: 'secret-space-code',
@@ -32,6 +50,24 @@ test('shared contest pages on the built website', async (t) => {
         data: [row, { ...row, id: 'weekend' }, { ...row, id: 'hidden', space: { id: 'music', access_type: 'restricted' } }],
       }))
     }
+    const boardPath = /^\/public\/contests\/([\w-]+)\/(grouped-scoreboard|live-ranking)$/.exec(req.url)
+    if (boardPath) {
+      const [, id, endpoint] = boardPath
+      if (id === 'pending') return res.writeHead(404).end()
+      const final = id === 'graded'
+      if (endpoint !== (final ? 'grouped-scoreboard' : 'live-ranking')) return res.writeHead(500).end()
+      const row = (name, rank, score) => ({
+        member: { display_name: name }, contest_id: id,
+        result: { group_rank: rank, score, score_pct: '0', is_contest_winner: true, graded_sheet: 'do-not-share-answers' },
+      })
+      return res.writeHead(200, { 'Content-Type': 'application/json' }).end(JSON.stringify({
+        data: {
+          contest: { id, state: final ? 'completed' : 'started', space: { access_type: 'public', id: 'music' } },
+          member_participation: { private_info: 'do-not-share-this' },
+          scores_by_group: { A: [row('Bola', 2, 0), row('Ada', 1, 10)], B: [row('Kay', 1, 6)] },
+        },
+      }))
+    }
     const id = req.url.split('/').pop()
     if (['missing', 'forbidden', 'offline'].includes(id)) {
       res.writeHead({ missing: 404, forbidden: 403, offline: 503 }[id]).end()
@@ -39,7 +75,7 @@ test('shared contest pages on the built website', async (t) => {
     }
     res.writeHead(200, { 'Content-Type': 'application/json' }).end(JSON.stringify({
       data: {
-        id, title: 'Weekend forecasts', description: 'Pick this weekend’s results.',
+        id, state: id === 'graded' ? 'completed' : id === 'upcoming' ? 'created' : 'started', title: 'Weekend forecasts', description: 'Pick this weekend’s results.',
         source_type: 'prediction', no_of_groups: 3, winners_per_group: 2, space: { id: 'music', name: 'Match Club', access_type: id === 'private' ? 'restricted' : 'public', access_code: 'never-render-this-code' },
         timing: { start_at: '2026-12-20T19:00:00Z' },
       },
@@ -94,6 +130,22 @@ test('shared contest pages on the built website', async (t) => {
     assert.doesNotMatch(await response.text(), /Weekend forecasts|never-render-this-code/)
   }
   assert.equal((await get('/contest/offline')).status, 500)
+  for (const [id, label] of [['graded', 'Final standings'], ['running', 'Provisional standings']]) {
+    const response = await get('/scoreboard/' + id)
+    assert.equal(response.status, 200)
+    const board = await response.text()
+    assert.ok(board.includes(label))
+    assert.ok(board.indexOf('Ada') < board.indexOf('Bola'))
+    assert.match(board, />0<\/td>/)
+    assert.match(board, /B standings/)
+    assert.equal(board.includes('>Winner</small>'), id === 'graded')
+    assert.doesNotMatch(board, /do-not-share/)
+  }
+  assert.match(await (await get('/scoreboard/upcoming')).text(), /hasn’t started/)
+  assert.match(await (await get('/scoreboard/pending')).text(), /haven’t been published/)
+  assert.equal((await get('/scoreboard/private')).status, 404)
+  assert.ok(calls.every(call => !/^\/public\/contests\/(upcoming|private)\/(grouped-scoreboard|live-ranking)/.test(call.path)))
+  assert.match(await (await get('/contest/graded')).text(), /href="\/scoreboard\/graded"/)
   assert.equal((await get('/')).status, 200)
   assert.equal((await get('/help')).status, 200)
   for (const file of ['apple-app-site-association', 'assetlinks.json']) {

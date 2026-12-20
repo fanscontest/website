@@ -1,0 +1,20 @@
+.page { padding-block: clamp(24px, 4vw, 56px); max-width: 1000px; overflow-wrap: anywhere; }
+.back, .title a, .heading a { color: var(--plum); text-decoration: underline; text-underline-offset: 3px; }
+.heading { padding-block: 23px 26px; border-bottom: 1px solid var(--line); }
+.heading p { margin: 0 0 8px; font-size: .94rem; font-weight: 600; }
+.heading span { margin-inline: 5px; }
+.heading h1 { margin: 0; font-size: clamp(38px, 5vw, 68px); }
+.board { padding-block: 26px; }
+.title { display: flex; align-items: center; justify-content: space-between; gap: 16px; }
+.title h2 { font-size: clamp(24px, 3vw, 34px); margin: 0; }
+.group { margin-top: 24px; }
+.group h3 { margin: 0; padding: 12px 16px; border-radius: 8px 8px 0 0; background: var(--soft); font-size: 1.12rem; }
+.group table { width: 100%; border-collapse: collapse; font-variant-numeric: tabular-nums; }
+.group th, .group td { padding: 12px 16px; text-align: left; border-bottom: 1px solid var(--line); }
+.group thead th { font-size: .84rem; color: #625967; font-weight: 500; }
+.group td:last-child, .group th:last-child { text-align: right; }
+.group td:first-child { width: 5em; }
+.winner { display: inline-block; margin-left: 8px; color: var(--plum); font-size: .78rem; }
+.team { display: block; font-size: .85rem; font-weight: normal; }
+.empty { padding-block: 12px; }
+@media (max-width: 600px) { .group td, .group th { padding-inline: 9px; } }
