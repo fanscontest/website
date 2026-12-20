@@ -397,7 +397,7 @@ function SpaceTools({ page, user, session, invite, ContestPage }) {
                 {list.rows.map((row, index) => (
                   <li key={row.id || index}>
                     {tab === 'contests' ? (
-                      <a href={'/contest/' + row.id}>{row.name}</a>
+                      <a href={'/contest/' + row.id + (space.access === 'restricted' ? '?view=member' : '')}>{row.name}</a>
                     ) : (
                       <strong>
                         {tab === 'standings' ? '#' + row.rank + ' · ' : ''}

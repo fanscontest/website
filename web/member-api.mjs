@@ -15,6 +15,8 @@ import {
   signOut,
 } from 'firebase/auth'
 
+import { onboardingStep } from './onboarding.mjs'
+
 let auth
 export function memberSession(config) {
   auth ??= getAuth(initializeApp(config))
@@ -32,7 +34,52 @@ export function memberSession(config) {
     const uploaded = await uploadBytes(target, file, { contentType: file.type })
     return getDownloadURL(uploaded.ref)
   }
+  async function disableBrowserPush() {
+    const { deleteToken, getMessaging } = await import('firebase/messaging')
+    await deleteToken(getMessaging(auth.app))
+    localStorage.removeItem('fc_browser_push_member')
+  }
+  async function revokeBrowserPush() {
+    try {
+      if (!globalThis.localStorage?.getItem('fc_browser_push_member')) return
+    } catch {
+      return
+    }
+    try {
+      await disableBrowserPush()
+    } catch {
+      const registration = await navigator.serviceWorker?.getRegistration(
+        '/fc-notifications.js'
+      )
+      if (registration?.active?.scriptURL.endsWith('/fc-notifications.js'))
+        await registration.unregister()
+      localStorage.removeItem('fc_browser_push_member')
+    }
+  }
   return {
+    async setBrowserPush(user, enable) {
+      if (!enable) return disableBrowserPush()
+      const consent = await Notification.requestPermission()
+      if (consent !== 'granted')
+        throw Error(
+          'Allow notifications in your browser settings to receive alerts.'
+        )
+      const { getMessaging, getToken, isSupported } = await import(
+        'firebase/messaging'
+      )
+      if (!(await isSupported()))
+        throw Error('This browser does not support push notifications.')
+      await navigator.serviceWorker.register('/fc-notifications.js')
+      const registration = await navigator.serviceWorker.ready
+      const token = await getToken(getMessaging(auth.app), {
+        vapidKey: config.vapidKey,
+        serviceWorkerRegistration: registration,
+      })
+      if (!token || auth.currentUser?.uid !== user.uid)
+        throw Error('Sign in again to enable notifications.')
+      await read(user, '/member/settings/browser-push', 'POST', { token })
+      localStorage.setItem('fc_browser_push_member', user.uid)
+    },
     creative: (user, id, path, method = 'GET', body, key) =>
       read(user, '/member/creative/' + id + '/' + path, method, body, key),
     async uploadEntry(user, id, actor, key, file) {
@@ -74,8 +121,10 @@ export function memberSession(config) {
         }
         try {
           const profile = await account(user, 'status')
-          if (current === revision)
-            listener(profile.verified || user.emailVerified ? user : null)
+          if (current === revision) {
+            rememberRegion(profile)
+            listener(onboardingStep(profile, user) === 'signed' ? user : null)
+          }
         } catch {
           if (current === revision) listener(null)
         }
@@ -96,7 +145,7 @@ export function memberSession(config) {
       let ready = false
       try {
         const profile = await account(user, 'status')
-        ready = profile.verified || user.emailVerified
+        ready = onboardingStep(profile, user) === 'signed'
       } catch {}
       if (!ready)
         location.assign(
@@ -122,7 +171,11 @@ export function memberSession(config) {
           (next === '/' ? '' : '?next=' + encodeURIComponent(next)),
       }),
     account,
-    signOut: () => signOut(auth),
+    async signOut() {
+      await revokeBrowserPush()
+      await signOut(auth)
+      document.cookie = 'fc_region=; Path=/; Max-Age=0; SameSite=Lax'
+    },
     async membership(user, id, method = 'GET') {
       const data = await read(
         user,
@@ -209,6 +262,7 @@ export function memberSession(config) {
         sessionStorage.setItem(key, 'closed')
       }
       try {
+        await revokeBrowserPush()
         await deleteUser(user)
       } catch {
         throw Error(
@@ -237,6 +291,14 @@ export function memberSession(config) {
       )
     },
   }
+}
+
+export function rememberRegion(profile) {
+  if (profile.countryConfirmed && /^[A-Z]{2}$/.test(profile.country))
+    document.cookie =
+      'fc_region=' +
+      profile.country +
+      '; Path=/; Max-Age=31536000; SameSite=Lax'
 }
 
 function account(user, action, fields) {

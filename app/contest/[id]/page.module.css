@@ -34,3 +34,11 @@
   .more ul { gap: 0; }
 }
 .standings { display: inline-block; margin-inline-start: 16px; color: var(--plum); text-decoration: underline; text-underline-offset: 3px; }
+
+.positions { display: flex; flex-wrap: wrap; gap: .4rem; margin-block: .4rem; }
+.positions b { display: inline-grid; place-items: center; min-width: 2rem; height: 2rem; border-radius: 50%; background: #f2e8f4; color: #65156d; font-size: .85rem; }
+.facts dd small {display:block; font-weight:normal; margin-top:.3rem;}
+
+.feed {list-style:none;padding:0;max-width:48rem;}
+.feed li {display:flex;gap:.45rem 1rem;align-items:baseline;flex-wrap:wrap;border-bottom:1px solid var(--line);padding:1rem 0;}
+.feed small {margin-inline-start:auto;}

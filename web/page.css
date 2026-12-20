@@ -516,6 +516,7 @@ input:focus-visible {
   margin-bottom: 0;
 }
 
+.visually-hidden,
 .prediction-entry .sr-only {
   position: absolute;
   width: 1px;
@@ -1350,3 +1351,12 @@ html {
 .host-format-grid a{display:flex;justify-content:space-between;align-items:flex-end;min-height:4rem;padding:1rem;font:1.04rem Poppins_600SemiBold,sans-serif;background:#f6eff6;color:#4a124b;border-bottom:3px solid #dcb4da;border-radius:.6rem;text-decoration:none}
 .host-format-grid a:hover,.host-format-grid a:focus-visible{background:#ead9e9}
 .entry-account-actions{display:flex;align-items:center;gap:1rem;flex-wrap:wrap}
+
+.position-slots { display:flex; flex-wrap:wrap; align-items:center; gap:.6rem; }
+.position-slots label {display:inline-flex; align-items:center; gap:.2rem;}
+.position-slots input {width:4.5rem;}
+
+.game-guides details { padding: 1rem 0; border-bottom: 1px solid var(--border, #dedce1); }
+.game-guides summary { cursor:pointer; font-weight:650; }
+
+.entry-positions { display:inline-flex; flex-wrap:wrap; gap:.3rem; margin-inline-start:.5rem; } .entry-positions span { display:grid; place-items:center; min-width:1.75rem; min-height:1.75rem; border-radius:50%; background:#f3eef5; }

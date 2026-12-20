@@ -56,6 +56,31 @@ function rewardRow(r) {
   }
 }
 
+function gradedAnswers(result, type) {
+  const sheet = result?.graded_sheet
+  if (type === 'guess')
+    return list(sheet?.answers).map((row) => ({
+      question: 'Word ' + row.position,
+      submitted: text(row.submitted),
+      correct: text(row.expected),
+      points: row.points,
+    }))
+  if (type !== 'mc') return []
+  return list(sheet?.puzzles).map((row) => {
+    const label = (answer) =>
+      text(row.options?.[answer?.option]) ||
+      text(answer?.option_text) ||
+      text(answer?.option)
+    return {
+      question: text(row.question),
+      submitted: label(row.participant_answer),
+      correct: label(row.correct_answer) || text(row.options?.[row.solution]),
+      points: row.points_earned,
+      explanation: text(row.correct_answer?.explanation),
+    }
+  })
+}
+
 function boardView(board, contest) {
   if (board?.contest?.id !== contest.id) throw Error('Unexpected scoreboard')
   const final = contest.state === 'completed'
@@ -80,6 +105,11 @@ function boardView(board, contest) {
           groupRank: rank(result?.group_rank),
           winner: final && result?.is_contest_winner === true,
           events: gradedPredictions(result),
+          ...(final && {
+            answers: gradedAnswers(result, contest.sourceType),
+            submissionZone: text(result?.submission_zone),
+            zoneDeduction: text(result?.zone_deduction),
+          }),
           rewards: final ? list(mine.earned_rewards).map(rewardRow) : [],
           shareId:
             final &&

@@ -404,6 +404,8 @@ test('a new fan creates a member profile, verifies, and returns to their Space; 
         if (fields.code !== 'ABC012') throw Error('Code mismatch')
         profile = { verified: true }
       }
+      if (action === 'region') profile = {...profile, countryConfirmed:true}
+      if (action === 'disclaimer') profile = {...profile, disclaimerAccepted:true}
       if (!profile) throw Object.assign(Error('Unregistered'), { status: 401 })
       return profile
     },
@@ -451,6 +453,10 @@ test('a new fan creates a member profile, verifies, and returns to their Space; 
     submit()
     await until(() => doc.body.textContent.includes('Code mismatch'))
     input('code').value = 'ABC012'
+    submit()
+    await until(() => doc.querySelector('h1')?.textContent === 'Choose your primary region')
+    submit()
+    await until(() => doc.querySelector('h1')?.textContent === 'How rewards work')
     submit()
     await until(() => win.destination === '/channel/music')
     assert.equal(sent, 1)

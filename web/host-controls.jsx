@@ -1,6 +1,9 @@
 import { useWebLanguage } from './web-language'
 import React, { useEffect, useState } from 'react'
-import { parseBonusPositions } from './bonusPositions'
+import {
+  highlightedPair,
+  eligibleHighlights,
+} from './prediction-quick-build.mjs'
 
 export function useHostRead(read, path) {
   const [record, setRecord] = useState(null),
@@ -66,9 +69,7 @@ export function Prizes({ rows, setRows, bonus }) {
       {rows.map((r, i) => (
         <fieldset key={i}>
           <legend>
-            {i
-              ? translate('Bonus prize') + ' ' + i
-              : translate('Winner’s prize')}
+            {i ? translate('Bonus Reward') : translate('Main Reward')}
           </legend>
           {i > 0 && (
             <>
@@ -80,40 +81,86 @@ export function Prizes({ rows, setRows, bonus }) {
                   onChange={(e) => change(i, { name: e.target.value })}
                 />
               </label>
-              <label>
-                {translate('Group finishing positions')}
-                <input
-                  required
-                  placeholder="2, 3"
-                  value={r.positionText ?? r.positions?.join(', ') ?? ''}
-                  onChange={(e) => {
-                    const positions = parseBonusPositions(e.target.value)
-                    e.target.setCustomValidity(
-                      positions
-                        ? ''
-                        : translate('Enter distinct positive positions.')
+              <fieldset>
+                <legend>{translate('Group finishing positions')}</legend>
+                <div className="position-slots">
+                  {(r.positions?.length ? r.positions : [0]).map(
+                    (position, n, slots) => (
+                      <label key={n}>
+                        <span className="visually-hidden">
+                          Position {n + 1}
+                        </span>
+                        <input
+                          type="number"
+                          min="1"
+                          required
+                          step="1"
+                          value={position || ''}
+                          onChange={(e) => {
+                            const next = slots.slice()
+                            next[n] = Number(e.target.value)
+                            change(i, { positions: next })
+                          }}
+                        />
+                        {slots.length > 1 && (
+                          <button
+                            type="button"
+                            aria-label={'Remove position ' + (n + 1)}
+                            onClick={() =>
+                              change(i, {
+                                positions: slots.filter(
+                                  (_, index) => index !== n
+                                ),
+                              })
+                            }
+                          >
+                            ×
+                          </button>
+                        )}
+                      </label>
                     )
-                    change(i, {
-                      positionText: e.target.value,
-                      positions: positions || [],
-                    })
-                  }}
-                />
-              </label>
+                  )}
+                  <button
+                    type="button"
+                    aria-label="Add position"
+                    onClick={() =>
+                      change(i, {
+                        positions: [
+                          ...(r.positions?.length ? r.positions : [0]),
+                          0,
+                        ],
+                      })
+                    }
+                  >
+                    +
+                  </button>
+                </div>
+                {r.positions?.length > new Set(r.positions).size && (
+                  <p role="alert">Use each position once.</p>
+                )}
+              </fieldset>
             </>
           )}
           <label>
             {translate('Prize type')}
             <select
-              value={r.reward_type}
+              value={
+                !i &&
+                r.reward_type === 'other' &&
+                r.value === defaultReward.value
+                  ? 'none'
+                  : r.reward_type
+              }
               onChange={(e) =>
                 change(i, {
-                  reward_type: e.target.value,
-                  value: '',
+                  reward_type:
+                    e.target.value === 'none' ? 'other' : e.target.value,
+                  value: e.target.value === 'none' ? defaultReward.value : '',
                   currency: '',
                 })
               }
             >
+              {!i && <option value="none">{translate('None')}</option>}
               {['other', 'money', 'data', 'airtime'].map((t) => (
                 <option key={t} value={t}>
                   {translate(t[0].toUpperCase() + t.slice(1))}
@@ -121,14 +168,18 @@ export function Prizes({ rows, setRows, bonus }) {
               ))}
             </select>
           </label>
-          <label>
-            {translate('Prize value')}
-            <input
-              required
-              value={r.value}
-              onChange={(e) => change(i, { value: e.target.value })}
-            />
-          </label>
+          {(i > 0 ||
+            r.reward_type !== 'other' ||
+            r.value !== defaultReward.value) && (
+            <label>
+              {translate('Prize value')}
+              <input
+                required
+                value={r.value}
+                onChange={(e) => change(i, { value: e.target.value })}
+              />
+            </label>
+          )}
           {['airtime', 'money'].includes(r.reward_type) && (
             <label>
               {translate('Currency')}
@@ -163,7 +214,7 @@ export function Prizes({ rows, setRows, bonus }) {
           )}
         </fieldset>
       ))}
-      {bonus && (
+      {bonus && rows.length === 1 && (
         <button
           type="button"
           onClick={() =>
@@ -404,6 +455,24 @@ export function SlipBuilder({
           {translate('Highlights')}
         </button>
       </nav>
+      {Object.keys(chosen).length === 0 &&
+        eligibleHighlights(highlights.data?.rows || []).length >= 2 && (
+          <button
+            type="button"
+            className="share"
+            onClick={() => {
+              const pair = highlightedPair(highlights.data.rows)
+              if (pair.length) {
+                setChosen(
+                  Object.fromEntries(pair.map((event) => [event.id, event]))
+                )
+                if (!name) setName('Prediction Challenge')
+              }
+            }}
+          >
+            Build a slip from two highlights
+          </button>
+        )}
       <ReadState result={list} />
       {list.data && (
         <>

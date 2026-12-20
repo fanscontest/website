@@ -1713,6 +1713,45 @@
     "emptySlipsHint": "Pilih acara dan prediksi untuk membuat slip kontesmu.",
     "buildSlip": "Buat slip prediksi"
   },
+  "contestGuides": {
+    "winning": "Cara menentukan pemenang",
+    "host": "Untuk penyelenggara",
+    "quiz": {
+      "play": "Saat kontes dimulai, pilih satu jawaban untuk setiap soal dan kirim sebelum batas waktu.",
+      "winning": "Jawab dengan benar dan segera kirim. Waktu pengiriman dapat memengaruhi peringkatmu.",
+      "host": "Pilih topik yang dikenal penggemar dan bagikan waktu mulai."
+    },
+    "moment": {
+      "play": "Kenali gambarnya. Pilih jawabannya.",
+      "winning": "Jawab dengan benar dan segera kirim. Waktu pengiriman dapat memengaruhi peringkatmu.",
+      "host": "Gunakan foto yang mudah dikenali penggemar, seperti pertandingan atau tempat yang berkesan."
+    },
+    "prediction": {
+      "play": "Kirim prediksi hasil setiap acara sebelum batas waktu.",
+      "winning": "Prediksi yang tepat mendapat poin setelah hasil dikonfirmasi.",
+      "host": "Pilih acara yang diikuti penggemar dan umumkan batas waktunya."
+    },
+    "word-chain": {
+      "play": "Hubungkan kata secara berurutan dengan huruf yang diberikan. Isi papan dan kirim sekali. Hasil muncul saat kontes berakhir.",
+      "winning": "Kata yang benar di posisi yang tepat mendapat poin. Skor tertinggi menang.",
+      "host": "Pilih rantai kata yang menarik untuk dipecahkan penggemar."
+    },
+    "code-swap": {
+      "play": "Daftar sebelum pendaftaran ditutup. Saat permainan dimulai, bagikan kodemu dan masukkan kode anggota kelompokmu.",
+      "winning": "Kelompok yang paling awal menyelesaikan pertukaran kode menang.",
+      "host": "Cocok untuk berkenalan. Beri tahu batas pendaftaran sejak awal."
+    },
+    "creative": {
+      "play": "Baca petunjuk dan kirim karya sebelum batas waktu.",
+      "winning": "Juri menilai karya. Karya dengan peringkat tertinggi menang.",
+      "host": "Pilih tantangan yang menampilkan bakat penggemar dan jelaskan kriteria juri."
+    },
+    "word-reveal": {
+      "play": "Lengkapi papan dengan bantuan pertanyaan dan huruf yang diberikan. Isi papan dan kirim sekali. Hasil muncul saat kontes berakhir.",
+      "winning": "Setiap kata yang benar mendapat poin, dalam urutan apa pun.",
+      "host": "Pilih tema yang akrab dan ingatkan peserta untuk memeriksa jawaban."
+    }
+  },
   "participationGuide": {
     "title": "Cara bermain",
     "skip": "Lewati",

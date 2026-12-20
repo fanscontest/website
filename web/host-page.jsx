@@ -1,3 +1,4 @@
+import { SponsorLink, PackagePicker, Sponsorships } from './sponsorships'
 import { JuryPage, InviteJuror } from './jury-page'
 import { CreatorLibrary } from './library-page'
 import { useWebLanguage } from './web-language'
@@ -58,6 +59,7 @@ function Catalog({ api, space, userEvents }) {
         {userEvents && <a href="/host/events">{translate('My events')}</a>}
         <a href="/host/approvals">{translate('Pending approvals')}</a>
         <a href="/tournaments">{translate('My tournaments')}</a>
+        <SponsorLink api={api} />
         <a href="/host/overview">{translate('Creator overview')}</a>
       </nav>
       <h2>{translate('My contests')}</h2>
@@ -282,6 +284,8 @@ function ContestForm({
             space_id: space,
             source_type: type,
             rule_preset: f.get('rule'),
+            sponsorship_package_id:
+              f.get('sponsorship_package_id') || undefined,
             allowed_regions: f.getAll('regions').map((r) => {
               const [type, code] = r.split(':')
               return { type, code }
@@ -296,6 +300,7 @@ function ContestForm({
         ...(!original && {
           source_id: prediction ? slip?.id : type === 'mc' ? source?.id : '',
           source_variant: format.variant,
+          ...(type === 'mc' && { zone_advantage: Number(f.get('zone')) }),
           ...(type === 'guess' && { board_id: source?.id }),
           ...(source && { no_of_puzzles: source.count }),
           ...(type === 'creative' && {
@@ -669,11 +674,20 @@ function ContestForm({
             )}
           </fieldset>
         )}
-        <Prizes
-          rows={prizes}
-          setRows={setPrizes}
-          bonus={!checkIn && type !== 'creative'}
-        />
+        {type === 'mc' && !original && (
+          <label>
+            {translate('Submission zone advantage')}
+            <select name="zone" defaultValue="1">
+              {[0, 1, 2, 3].map((n) => (
+                <option key={n} value={n}>
+                  {n ? n + ' UP' : translate('None')}
+                </option>
+              ))}
+            </select>
+          </label>
+        )}
+        {!original && <PackagePicker api={api} />}
+        <Prizes rows={prizes} setRows={setPrizes} bonus={!checkIn} />
         <button
           className="button"
           disabled={
@@ -723,6 +737,31 @@ function Manage({ api, readCommunity, page, user }) {
               {translate('Winners and rewards')}
             </a>
           </nav>
+          {c.source_type === 'creative' && c.state === 'paused' && (
+            <details>
+              <summary>{translate('Proceed to judging')}</summary>
+              <p>{translate('Start judging with the available jurors?')}</p>
+              <button
+                type="button"
+                disabled={busy}
+                onClick={async () => {
+                  setBusy(true)
+                  setError('')
+                  try {
+                    await api('contests/' + c.id + '/force-proceed', 'POST', {})
+                    result.retry()
+                  } catch (e) {
+                    setError(e.message)
+                  } finally {
+                    setBusy(false)
+                  }
+                }}
+              >
+                {translate('Confirm and start judging')}
+              </button>
+            </details>
+          )}
+          <SponsorLink api={api} contest={c.id} />
           {c.canInviteJurors && <InviteJuror api={api} id={c.id} />}
           {c.enrollment && (
             <p>
@@ -831,6 +870,11 @@ export function HostWorkspace({ page, session, user }) {
         <a href="/host">{translate('Host dashboard')}</a>
       )}
       <h1>{page.title}</h1>
+      {page.path.startsWith('/host/new/') && (
+        <a href={'/help/guide?game=' + page.path.split('/').pop()}>
+          {translate('How to play')}
+        </a>
+      )}
       {cup && <a href={'/tournaments/' + cup.id}>{cup.title}</a>}
       {page.tournament ? (
         <TournamentWorkspace {...{ api, community, page, space }} />
@@ -846,6 +890,8 @@ export function HostWorkspace({ page, session, user }) {
         <JuryPage api={api} />
       ) : page.path === '/host/library' ? (
         <CreatorLibrary api={api} page={page} />
+      ) : page.operation === 'sponsorships' ? (
+        <Sponsorships api={api} page={page} />
       ) : page.operation ? (
         <HostOperations api={api} page={page} />
       ) : page.id ? (

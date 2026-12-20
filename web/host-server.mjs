@@ -1,3 +1,4 @@
+import { sponsorRequest, sponsorshipEnabled } from './sponsorship-server.mjs'
 import { libraryRequest } from './library-server.mjs'
 import { tournamentRequest } from './tournament-server.mjs'
 import { eventStart } from './event-rules.mjs'
@@ -39,11 +40,13 @@ function eventView(e) {
     id: e.es_event_id || e.provider_id,
     name: e.name,
     start: eventStart(e.start_time),
+    status: e.status,
     items: (e.items || [])
       .filter((i) => string(i.event_template_item_id || i.id))
       .map((i) => ({
         id: i.event_template_item_id || i.id,
         template: !!i.event_template_item_id,
+        selectable: i.type === 'select' && i.options?.length >= 2,
         name: i.label || i.question || i.item_kind,
         selected: i.configuration?.is_selected === true,
         double: i.configuration?.double_up === true,
@@ -83,7 +86,8 @@ function rewardRows(rows, format) {
     Array.isArray(rows) &&
       rows.length &&
       rows[0]?.awarded_to === 'contest_winners' &&
-      (['prediction', 'guess', 'mc'].includes(format) || rows.length === 1)
+      (['prediction', 'guess', 'mc', 'creative'].includes(format) ||
+        rows.length === 1)
   )
   return rows.map((r, i) => {
     requireValue(
@@ -142,6 +146,11 @@ async function config(api, b, original) {
       for_npo: false,
       rule_preset: b.rule_preset,
     })
+    if (b.sponsorship_package_id) {
+      requireValue(valid(b.sponsorship_package_id))
+      if (!(await sponsorshipEnabled(api))) fail(403)
+      out.sponsorship_package_id = b.sponsorship_package_id
+    }
     if (b.allowed_regions?.length) {
       requireValue(
         !ctx.space.regions?.length && Array.isArray(b.allowed_regions)
@@ -215,6 +224,14 @@ async function config(api, b, original) {
       )
       out.source_id = sheet.id
       out.no_of_puzzles = sheet.puzzles.length
+      if (b.zone_advantage !== undefined) {
+        requireValue(
+          Number.isInteger(b.zone_advantage) &&
+            b.zone_advantage >= 0 &&
+            b.zone_advantage <= 3
+        )
+        out.zone_advantage = b.zone_advantage
+      }
       if (b.source_variant) out.source_variant = b.source_variant
     }
     if (!original && format === 'guess') {
@@ -325,7 +342,7 @@ export async function hostRequest(req, res, base, url, curated, userEvents) {
   if (!base) return reply(503)
   const path = url.pathname.slice('/member/host/'.length)
   const match =
-    /^(contests|slips)\/([\w-]{1,150})(?:\/(rooms|clone|invite-juror))?$/.exec(
+    /^(contests|slips)\/([\w-]{1,150})(?:\/(rooms|clone|invite-juror|force-proceed))?$/.exec(
       path
     )
   const api = tenantAPI(base, req.headers.authorization)
@@ -343,6 +360,11 @@ export async function hostRequest(req, res, base, url, curated, userEvents) {
       body: b && JSON.stringify(b),
     })
   try {
+    if (path.startsWith('sponsoring/'))
+      return reply(
+        200,
+        await sponsorRequest(req, api, path.slice('sponsoring/'.length), url)
+      )
     if (/^tournaments(?:\/|$)/.test(path))
       return await tournamentRequest({
         path,
@@ -431,6 +453,117 @@ export async function hostRequest(req, res, base, url, curated, userEvents) {
           body: JSON.stringify({ brief, kind }),
         })
       )
+    }
+    if (path === 'board-review' && method === 'GET') {
+      const kind = url.searchParams.get('kind') || 'word_chain',
+        status = url.searchParams.get('status') || 'pending_review'
+      requireValue(
+        ['word_chain', 'word_reveal'].includes(kind) &&
+          ['pending_review', 'approved', 'rejected'].includes(status)
+      )
+      const probe = url.searchParams.get('access') === '1'
+      const query = new URLSearchParams({
+        kind,
+        status,
+        limit: probe ? '1' : '20',
+      })
+      if (cursor) query.set('after', cursor)
+      const rows = await api('admin/answer-boards?' + query)
+      if (!Array.isArray(rows)) fail(502)
+      if (probe) return reply(200, { access: true })
+      return reply(200, {
+        rows: rows.map((b) => ({
+          id: b.id,
+          title: b.prompt,
+          answers: b.answers?.map((a) => a.text),
+          status: b.review_status,
+          language: b.language,
+          difficulty: b.difficulty,
+          topics: b.topics,
+        })),
+        next: rows.length === 20 ? rows.at(-1).id : null,
+      })
+    }
+    if (path.startsWith('board-review/') && method === 'PUT') {
+      const id = path.slice('board-review/'.length),
+        { status } = await bodyOf(req)
+      requireValue(
+        isWordBoardId(id) && ['approved', 'rejected'].includes(status)
+      )
+      await write('admin/answer-boards/' + encodeURIComponent(id) + '/review', {
+        status,
+      })
+      return reply(200, {})
+    }
+    if (path === 'topics' && method === 'GET') {
+      const format = url.searchParams.get('format'),
+        topic = (url.searchParams.get('q') || '').trim()
+      requireValue(['quiz', 'moment'].includes(format) && topic.length <= 120)
+      const query = new URLSearchParams({ format, topic })
+      const rows = await api(
+        (topic ? 'puzzles/search-puzzle-bank?' : 'puzzles/categories?') + query
+      )
+      if (!Array.isArray(rows)) fail(502)
+      const topics = new Map()
+      for (const row of rows) {
+        const keyword = topic ? row.category?.[0] : row.keyword
+        if (string(keyword))
+          topics.set(keyword, {
+            keyword,
+            title: topic ? keyword : row.topic || keyword,
+          })
+      }
+      return reply(200, { rows: [...topics.values()] })
+    }
+    if (path === 'topic-size' && method === 'GET') {
+      const format = url.searchParams.get('format'),
+        topic = url.searchParams.get('topic')
+      requireValue(
+        ['quiz', 'moment'].includes(format) &&
+          string(topic) &&
+          topic.length <= 120
+      )
+      const result = await api(
+        'puzzles/get-topic-configuration?' +
+          new URLSearchParams({ topic, format })
+      )
+      const max =
+        result?.difficulty_settings?.find((s) => s.difficulty === 'average')
+          ?.max_no_of_questions ??
+        result?.difficulty_settings?.[0]?.max_no_of_questions
+      return reply(200, { count: positive(max) ? max : 0 })
+    }
+    if (path === 'prepare-sheet' && method === 'POST') {
+      const { format, topic, count, sheet } = await bodyOf(req)
+      requireValue(
+        ['quiz', 'moment'].includes(format) &&
+          positive(count) &&
+          count <= 200 &&
+          (sheet
+            ? valid(sheet) && !topic
+            : string(topic) && topic.length <= 120)
+      )
+      const prepared = sheet
+        ? await write('puzzle-sheets/adhoc-user-sheet', {
+            puzzle_sheet_id: sheet,
+            no_of_questions: count,
+          })
+        : await write('puzzle-sheets/adhoc-community-sheet', {
+            topic,
+            format,
+            no_of_questions: count,
+            difficulty: 'average',
+          })
+      if (!valid(prepared?.id)) fail(502)
+      // Core returns only the new sheet header on creation.
+      const saved = await api('puzzle-sheets/' + prepared.id)
+      if (saved?.id !== prepared.id || !positive(saved.puzzles?.length))
+        fail(502)
+      return reply(200, {
+        id: saved.id,
+        title: saved.name || topic,
+        count: saved.puzzles.length,
+      })
     }
     if (path === 'sources' && method === 'GET') {
       const format = url.searchParams.get('format'),
@@ -527,6 +660,12 @@ export async function hostRequest(req, res, base, url, curated, userEvents) {
         await write('contests/' + c.id + '/jurors/invite', {
           platform_identity_ids: [fan],
         })
+        return reply(200, {})
+      }
+      if (match[3] === 'force-proceed' && method === 'POST') {
+        if (c.source_type !== 'creative' || c.state !== 'paused')
+          return reply(409)
+        await write('contests/' + c.id + '/force-proceed', {})
         return reply(200, {})
       }
       if (match[3]) return reply(404)
@@ -635,6 +774,7 @@ export async function hostRequest(req, res, base, url, curated, userEvents) {
       const data = await api('event-highlights')
       return reply(200, {
         rows: (data?.items || [])
+          .filter((i) => i.kind === 'prediction_event')
           .map((i) => eventView(i.event))
           .filter(Boolean),
       })

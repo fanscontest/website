@@ -33,12 +33,13 @@ export async function renderPage(
     curated = false,
     userEvents = false,
     memberPreview = false,
+    region,
   } = {}
 ) {
   let data
   try {
     const sampleMember = memberPreview && !apiBase && !firebase && !offline
-    data = await loadPage(pathname, apiBase, offline, locale, sampleMember)
+    data = await loadPage(pathname, apiBase, offline, locale, sampleMember, region)
     if (sampleMember) data = { ...data, ...sampleMemberPage(data) }
   } catch (error) {
     const hidden = /^\/(channel|contest)\/([\w-]{1,150})\/?$/.exec(
@@ -330,7 +331,7 @@ export function handler({
           url
         )
       const settings =
-        /^\/member\/settings\/(navigation|profile|image|region|rewards|preferences|inbox|read|delete|message\/([\w-]{1,150}))$/.exec(
+        /^\/member\/settings\/(navigation|profile|image|region|rewards|browser-push|preferences|inbox|read|delete|message\/([\w-]{1,150}))$/.exec(
           path
         )
       if (settings)
@@ -356,7 +357,7 @@ export function handler({
           url.searchParams.get('cursor')
         )
       const account =
-        /^\/member\/account\/(status|register|verify|resend)$/.exec(path)
+        /^\/member\/account\/(status|register|verify|resend|region|disclaimer)$/.exec(path)
       if (account) return accountRequest(req, res, apiBase, account[1])
       const checkin =
         /^\/member\/checkins\/([a-zA-Z0-9_-]{1,150})\/(status|enrollment|submit)$/.exec(
@@ -416,6 +417,7 @@ export function handler({
       } else {
         content = await renderPage(path + url.search, origin, apiBase, {
           locale: browserLocale(req.headers),
+          region: req.headers?.cookie?.match(/(?:^|;\s*)fc_region=([A-Z]{2})(?:;|$)/)?.[1] || req.headers?.['x-vercel-ip-country'],
           memberPreview,
           curated,
           userEvents,
@@ -426,7 +428,7 @@ export function handler({
       res.writeHead(200, {
         'Content-Type': mime,
         ...(mime.startsWith('text/html') && {
-          Vary: 'Cookie, Accept-Language',
+          Vary: 'Cookie, Accept-Language, X-Vercel-IP-Country',
         }),
         'X-Content-Type-Options': 'nosniff',
       })

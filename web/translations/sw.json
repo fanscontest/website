@@ -1713,6 +1713,45 @@
     "emptySlipsHint": "Chagua matukio na utabiri ili kuandaa karatasi ya shindano lako.",
     "buildSlip": "Unda karatasi ya utabiri"
   },
+  "contestGuides": {
+    "winning": "Jinsi washindi wanavyochaguliwa",
+    "host": "Kwa waandaaji",
+    "quiz": {
+      "play": "Shindano likianza, chagua jibu kwa kila swali na utume kabla ya muda kuisha.",
+      "winning": "Jibu kwa usahihi na utume haraka. Muda wa kutuma unaweza kuathiri nafasi yako.",
+      "host": "Chagua mada ambayo mashabiki wanaijua na utangaze saa ya kuanza."
+    },
+    "moment": {
+      "play": "Tambua picha. Chagua jibu.",
+      "winning": "Jibu kwa usahihi na utume haraka. Muda wa kutuma unaweza kuathiri nafasi yako.",
+      "host": "Tumia picha ambayo mashabiki wataitambua, kama mechi au mahali wanapokumbuka."
+    },
+    "prediction": {
+      "play": "Tuma utabiri wako wa matokeo kabla ya muda kuisha.",
+      "winning": "Utabiri sahihi hupata pointi matokeo yakithibitishwa.",
+      "host": "Chagua tukio ambalo mashabiki wanafuatilia na utangaze muda wa mwisho."
+    },
+    "word-chain": {
+      "play": "Unganisha maneno kwa mpangilio ukitumia herufi ulizopewa. Jaza ubao na utume mara moja. Matokeo yataonekana shindano likiisha.",
+      "winning": "Maneno sahihi katika nafasi zake hupata pointi. Wenye pointi nyingi zaidi hushinda.",
+      "host": "Chagua mnyororo wa maneno ambao mashabiki watafurahia kutegua."
+    },
+    "code-swap": {
+      "play": "Jiandikishe kabla ya muda wa usajili kuisha. Mchezo ukianza, toa msimbo wako na uingize msimbo wa mwenzako katika kikundi.",
+      "winning": "Vikundi vya kwanza kukamilisha ubadilishanaji wa misimbo hushinda.",
+      "host": "Tumia mchezo huu ili mashabiki wafahamiane. Tangaza muda wa mwisho wa usajili mapema."
+    },
+    "creative": {
+      "play": "Soma maelekezo na utume kazi yako kabla ya muda kuisha.",
+      "winning": "Waamuzi hutoa alama. Kazi zenye alama nyingi zaidi hushinda.",
+      "host": "Chagua changamoto itakayoonyesha vipaji vya mashabiki na ueleze vigezo vya waamuzi."
+    },
+    "word-reveal": {
+      "play": "Kamilisha ubao kwa kutumia swali na herufi ulizopewa. Jaza ubao na utume mara moja. Matokeo yataonekana shindano likiisha.",
+      "winning": "Kila neno sahihi hupata pointi, bila kujali mpangilio.",
+      "host": "Chagua mada wanayoijua na uwakumbushe kukagua majibu kabla ya kutuma."
+    }
+  },
   "participationGuide": {
     "title": "Jinsi inavyofanya kazi",
     "skip": "Ruka",

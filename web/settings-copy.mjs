@@ -1,7 +1,16 @@
 // Loaded by the server bundle. Only the selected page's copy goes into HTML.
-import translations, {
-  LANGUAGE_METADATA,
-} from './translations/index.js'
+import { hostFormats } from './hosting-formats.mjs'
+import translations, { LANGUAGE_METADATA } from './translations/index.js'
+
+const guideLabels = {
+  quiz: ['contest', 'quiz'],
+  moment: ['moment', 'title'],
+  prediction: ['contest', 'prediction'],
+  creative: ['contest', 'creative'],
+  'code-swap': ['checkin', 'screenTitle'],
+  'word-chain': ['communityBoard', 'wordChain'],
+  'word-reveal': ['communityBoard', 'wordReveal'],
+}
 
 function supportedLocale(code) {
   const base = String(code || '')
@@ -93,10 +102,16 @@ export function settingsCopy(view, locale) {
         : undefined,
     article:
       view === 'guide'
-        ? ['timing', 'speed'].map(
-            (step) =>
-              t.participationGuide?.[step] ?? en.participationGuide[step]
-          )
+        ? Object.entries(hostFormats).map(([slug, format]) => {
+            return {
+              slug,
+              name: from(...guideLabels[slug], format.name),
+              ...en.contestGuides[slug],
+              ...t.contestGuides?.[slug],
+              winningLabel: from('contestGuides', 'winning'),
+              hostLabel: from('contestGuides', 'host'),
+            }
+          })
         : ['rules', 'terms', 'privacy'].includes(view)
           ? (t.static?.[view] ?? en.static[view])
           : undefined,

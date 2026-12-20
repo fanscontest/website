@@ -26,6 +26,7 @@ const methods = {
   region: ['GET', 'PUT'],
   rewards: ['GET', 'PUT'],
   preferences: ['GET', 'PUT'],
+  'browser-push': ['POST'],
   navigation: ['GET'],
   inbox: ['GET'],
   message: ['GET'],
@@ -134,6 +135,16 @@ export async function settingsRequest(req, res, base, view, id, storageBucket) {
     }
     const editing = req.method !== 'GET'
     const input = editing ? await fields(req) : null
+    if (view === 'browser-push') {
+      if (
+        typeof input?.token !== 'string' ||
+        !input.token ||
+        input.token.length > 4096
+      )
+        return reply(422)
+      await write('members/browser-push-token', 'POST', { token: input.token })
+      return reply(200)
+    }
     if (view === 'delete') {
       if (input?.consent !== true) return reply(400)
       await write('members/delete', 'POST', { consent_given: true })

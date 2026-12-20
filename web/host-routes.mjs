@@ -8,6 +8,8 @@ const routes = new Map([
   ['/host/slips', ['Prediction slips']],
   ['/host/events', ['My events', 'events']],
   ['/host/events/new', ['Create an event', 'events/new']],
+  ['/host/board-review', ['Review word boards', 'board-review']],
+  ['/host/sponsorships', ['Sponsorships', 'sponsorships']],
   ['/host/approvals', ['Pending approvals', 'approvals']],
   ['/host/overview', ['Creator overview', 'overview']],
 ])

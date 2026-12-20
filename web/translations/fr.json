@@ -1719,6 +1719,45 @@
     "emptySlipsHint": "Choisis des événements et des pronostics pour créer une grille pour ton concours.",
     "buildSlip": "Créer une grille de pronostics"
   },
+  "contestGuides": {
+    "winning": "Comment gagner",
+    "host": "Pour les organisateurs",
+    "quiz": {
+      "play": "Dès le début du concours, choisissez une réponse par question et envoyez vos réponses avant la clôture.",
+      "winning": "Réponds correctement et envoie vite. Ton heure d’envoi peut influencer ton classement.",
+      "host": "Choisissez un sujet familier à votre communauté et annoncez l’heure de début."
+    },
+    "moment": {
+      "play": "Reconnais l’image. Choisis la réponse.",
+      "winning": "Réponds correctement et envoie vite. Ton heure d’envoi peut influencer ton classement.",
+      "host": "Utilisez une photo qui rappellera un match ou un lieu à vos fans."
+    },
+    "prediction": {
+      "play": "Envoyez vos pronostics avant la clôture.",
+      "winning": "Les bons pronostics rapportent des points une fois les résultats confirmés.",
+      "host": "Choisissez un événement que vos fans suivent et annoncez la date limite."
+    },
+    "word-chain": {
+      "play": "Relie les mots dans l’ordre avec les lettres données. Remplissez le tableau et envoyez-le une seule fois. Les résultats apparaissent à la fin du concours.",
+      "winning": "Chaque mot correct à la bonne place rapporte des points. Les meilleurs scores gagnent.",
+      "host": "Choisissez une chaîne de mots qui plaira à vos fans."
+    },
+    "code-swap": {
+      "play": "Inscrivez-vous avant la clôture des inscriptions. Au début du jeu, partagez votre code et saisissez celui d’un membre de votre groupe.",
+      "winning": "Les premiers groupes à terminer les échanges gagnent.",
+      "host": "Idéal pour faire connaissance. Annoncez la date limite d’inscription à l’avance."
+    },
+    "creative": {
+      "play": "Lisez la consigne et envoyez votre création avant la clôture.",
+      "winning": "Le jury note les créations. Les mieux classées gagnent.",
+      "host": "Proposez un défi qui révèle les talents et expliquez les critères du jury."
+    },
+    "word-reveal": {
+      "play": "Complétez la grille avec la question et les lettres données. Remplissez le tableau et envoyez-le une seule fois. Les résultats apparaissent à la fin du concours.",
+      "winning": "Chaque mot trouvé rapporte des points, quel que soit son ordre.",
+      "host": "Choisissez un thème familier et invitez chacun à relire ses réponses."
+    }
+  },
   "participationGuide": {
     "title": "Comment ça marche",
     "skip": "Passer",

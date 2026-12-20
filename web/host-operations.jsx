@@ -3,6 +3,111 @@ import React, { useState } from 'react'
 import { ReadState, useHostRead, dateInput } from './host-controls'
 import { categories, requiredFields, templateFields } from './event-rules.mjs'
 
+function BoardReviewLink({ api }) {
+  const access = useHostRead(api, 'board-review?access=1')
+  return access.data?.access ? (
+    <a href="/host/board-review">Review word boards</a>
+  ) : null
+}
+
+function BoardReview({ api }) {
+  const [kind, setKind] = useState('word_chain'),
+    [status, setStatus] = useState('pending_review'),
+    [cursor, setCursor] = useState('')
+  const [busy, setBusy] = useState(false),
+    [error, setError] = useState('')
+  const list = useHostRead(
+    api,
+    'board-review?' + new URLSearchParams({ kind, status, cursor })
+  )
+  async function decide(id, next) {
+    setBusy(true)
+    setError('')
+    try {
+      await api('board-review/' + id, 'PUT', { status: next })
+      list.retry()
+    } catch (e) {
+      setError(e.message)
+    } finally {
+      setBusy(false)
+    }
+  }
+  return (
+    <section>
+      <label>
+        Game
+        <select
+          value={kind}
+          onChange={(e) => {
+            setKind(e.target.value)
+            setCursor('')
+          }}
+        >
+          <option value="word_chain">Word Chain</option>
+          <option value="word_reveal">Word Reveal</option>
+        </select>
+      </label>
+      <label>
+        Review status
+        <select
+          value={status}
+          onChange={(e) => {
+            setStatus(e.target.value)
+            setCursor('')
+          }}
+        >
+          <option value="pending_review">Pending</option>
+          <option value="approved">Approved</option>
+          <option value="rejected">Rejected</option>
+        </select>
+      </label>
+      <ReadState result={list} />
+      {error && <p role="alert">{error}</p>}
+      {list.data && (
+        <>
+          <ul className="personal-rows">
+            {list.data.rows.map((b) => (
+              <li key={b.id}>
+                <details>
+                  <summary>{b.title}</summary>
+                  <p>
+                    {[b.language, b.difficulty, ...(b.topics || [])]
+                      .filter(Boolean)
+                      .join(' · ')}
+                  </p>
+                  <ol>
+                    {b.answers.map((answer, i) => (
+                      <li key={i}>{answer}</li>
+                    ))}
+                  </ol>
+                  <button
+                    disabled={busy || b.status === 'approved'}
+                    onClick={() => decide(b.id, 'approved')}
+                  >
+                    Approve
+                  </button>
+                  <button
+                    disabled={busy || b.status === 'rejected'}
+                    onClick={() => decide(b.id, 'rejected')}
+                  >
+                    Reject
+                  </button>
+                </details>
+              </li>
+            ))}
+          </ul>
+          {!list.data.rows.length && <p>No boards with this status.</p>}
+          {list.data.next && (
+            <button onClick={() => setCursor(list.data.next)}>
+              More boards
+            </button>
+          )}
+        </>
+      )}
+    </section>
+  )
+}
+
 function Events({ api, review = false }) {
   const { translate, locale } = useWebLanguage()
   const [cursor, setCursor] = useState('')
@@ -12,6 +117,7 @@ function Events({ api, review = false }) {
   )
   return (
     <>
+      {review && <BoardReviewLink api={api} />}
       {!review && <a href="/host/events/new">{translate('Create an event')}</a>}
       <ReadState result={result} />
       {result.data && (
@@ -565,6 +671,7 @@ function Winners({ api, id }) {
 export function HostOperations({ api, page }) {
   const { translate } = useWebLanguage()
   const { operation, record } = page
+  if (operation === 'board-review') return <BoardReview api={api} />
   if (operation === 'overview') return <Overview api={api} />
   if (operation === 'winners') return <Winners api={api} id={record} />
   const review = operation === 'approvals'

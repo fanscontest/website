@@ -134,6 +134,40 @@ function ResultBoard({ data, page }) {
               : ''}
             {mine.winner && ' ' + translate('· Contest winner')}
           </p>
+          {mine.submissionZone && (
+            <p>
+              {translate('Submission zone')} · {mine.submissionZone}
+              {Number(mine.zoneDeduction) > 0 &&
+                ' · ' + translate('Deduction') + ' ' + mine.zoneDeduction}
+            </p>
+          )}
+          {!!mine.answers?.length && (
+            <details>
+              <summary>{translate('Review your answers')}</summary>
+              <ol>
+                {mine.answers.map((row, i) => (
+                  <li key={i}>
+                    <strong>{row.question}</strong>
+                    <p>
+                      {translate('Your answer')} ·{' '}
+                      {row.submitted || translate('No answer')}
+                    </p>
+                    {row.correct && (
+                      <p>
+                        {translate('Correct answer')} · {row.correct}
+                      </p>
+                    )}
+                    {row.points != null && (
+                      <small>
+                        {translate('{count} points', { count: row.points })}
+                      </small>
+                    )}
+                    {row.explanation && <p>{row.explanation}</p>}
+                  </li>
+                ))}
+              </ol>
+            </details>
+          )}
           {mine.events.map((event) => (
             <div key={event.id}>
               <strong>{event.name}</strong>
