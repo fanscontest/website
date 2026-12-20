@@ -19,6 +19,11 @@ const options = {
 await Promise.all([
   build({
     ...options,
+    entryPoints: ['notification-worker.mjs'],
+    outfile: '../public/fc-notifications.js',
+  }),
+  build({
+    ...options,
     entryPoints: ['client.jsx'],
     outfile: assets + '/client.js',
   }),
